@@ -69,6 +69,14 @@ GPU_OFFERS: list[GpuOffer] = [
     GpuOffer("e2e_h100_commit", "E2E Networks", "H100 80GB", 347.70, "monthly", True, "quoted",
              "https://www.e2enetworks.com/pricing", "2026-12-10",
              "Committed hourly rate; contract term not stated on page.", variant="committed"),
+    GpuOffer("e2e_a100_80_spot", "E2E Networks", "A100 80GB", 66.0, "hourly", True, "quoted",
+             "https://www.e2enetworks.com/pricing", "2026-12-14",
+             "Spot: interruptible, offered on a subset of the fleet. Needs an on-demand floor.",
+             variant="spot"),
+    GpuOffer("e2e_h100_spot", "E2E Networks", "H100 80GB", 70.0, "hourly", True, "quoted",
+             "https://www.e2enetworks.com/pricing", "2026-12-14",
+             "Spot: interruptible, offered on a subset of the fleet. Needs an on-demand floor.",
+             variant="spot"),
     GpuOffer("e2e_t4", "E2E Networks", "T4 16GB", 30.0, "hourly", True, "quoted",
              "https://www.e2enetworks.com/pricing", "2026-12-10", "On-demand, excl. GST."),
     # ---- Yotta Shakti Cloud (India) ----
@@ -241,6 +249,12 @@ TELEPHONY_OFFERS: list[TelephonyOffer] = [
                    "interconnect rules apply. Per-minute billing assumed."),
 ]
 DEFAULT_TELEPHONY = "plivo"
+
+# TRAI TCCCPR Fourth Amendment (4 Nov 2026, per a secondary source, not yet read
+# in the gazette): up to Rs 0.05/min termination charge on A2P calls, excluding
+# 140/1600/1601 series, from a date TRAI will notify. Included conservatively.
+A2P_TERMINATION_INR_PER_MIN = 0.05  # quoted (secondary source), not yet in force
+OUTBOUND_SHARE = 0.5  # estimated share of minutes that are outbound A2P calls it would apply to
 MINUTES_PER_NUMBER = 5_000  # estimated: one DID per ~5k min/month (tenants, campaigns)
 MIN_NUMBERS = 1
 
@@ -255,10 +269,10 @@ COMPETITOR_PRICES = [
      "quoted", "https://docs.sarvam.ai/voice-agents/pricing", "2026-12-14"),
     ("Sarvam Voice Agents (Business)", 3.00, "Rs 1,99,999/month minimum",
      "quoted", "https://docs.sarvam.ai/voice-agents/pricing", "2026-12-14"),
-    ("Bolna AI", round(0.06 * USD_INR, 2), "telephony and platform fee extra",
-     "from master prompt, not re-verified", "master prompt", "2026-12"),
-    ("Ringg AI", 6.00, "per connected minute",
-     "from master prompt, not re-verified", "master prompt", "2026-12"),
+    ("Bolna AI (value)", 3.68, "standard tier Rs 5.52; enterprise 'as low as Rs 1.5/min'",
+     "quoted (via MIVA research thread, PR #3)", "research/COMPETITOR_ANALYSIS.md", "2026-12-14"),
+    ("Ringg AI", 6.00, "billed per second, telephony included",
+     "quoted (via MIVA research thread, PR #3)", "research/COMPETITOR_ANALYSIS.md", "2026-12-14"),
 ]
 
 

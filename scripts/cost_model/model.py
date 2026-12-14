@@ -195,7 +195,8 @@ def telephony_cost(minutes_per_month: float, avg_call_min: float, key: str) -> f
     calls = minutes_per_month / avg_call_min
     usage = calls * billed_minutes_per_call(avg_call_min, t.pulse_seconds) * t.inr_per_min
     numbers = max(I.MIN_NUMBERS, math.ceil(minutes_per_month / I.MINUTES_PER_NUMBER))
-    return usage + numbers * t.number_inr_month
+    a2p = minutes_per_month * I.OUTBOUND_SHARE * I.A2P_TERMINATION_INR_PER_MIN
+    return usage + numbers * t.number_inr_month + a2p
 
 
 # --------------------------------------------------------------------------

@@ -91,7 +91,8 @@ class TotalsTests(unittest.TestCase):
         self.assertAlmostEqual(M.billed_minutes_per_call(1.5, 30), 1.75)
         self.assertAlmostEqual(M.billed_minutes_per_call(4.0, 60), 4.5)
         # Plivo, 10k min of 2-min calls: 5,000 calls x 2.25 billed min x 0.38 + 2 numbers x 200
-        self.assertAlmostEqual(M.telephony_cost(10_000, 2.0, "plivo"), 5_000 * 2.25 * 0.38 + 2 * 200)
+        a2p = 10_000 * I.OUTBOUND_SHARE * I.A2P_TERMINATION_INR_PER_MIN
+        self.assertAlmostEqual(M.telephony_cost(10_000, 2.0, "plivo"), 5_000 * 2.25 * 0.38 + 2 * 200 + a2p)
 
     def test_breakeven_is_consistent(self):
         v = M.breakeven_volume("e2e_l4", 1.5, 2.0)

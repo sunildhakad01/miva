@@ -24,14 +24,15 @@ All prices exclude GST. MIVA can claim input tax credit on Indian providers' GST
 
 ## Findings so far
 
-1. **Telephony, not GPU, is the largest cost at scale.** With Plivo's quoted ₹0.38/min and 30-second pulses, telephony costs ₹0.44/min on 1.5-minute calls and ₹0.40/min on 4-minute calls, plus number rental. At 10 lakh min/month on an E2E L4 stack, telephony is about 70% of the ₹0.69/min fully loaded cost. Carrier negotiation is worth as much as model optimisation.
-2. **The ₹1.20/min COGS target is reachable, but only with pooled volume.** The platform has a floor of about ₹76,000 per month: one warm GPU (₹35,280 on E2E L4), two CPU nodes for media and orchestration (₹13,248), and fixed services (₹27,000, estimated). On E2E L4 with mid estimates, fully loaded cost per minute falls to ₹2.00 at about 50,000 platform minutes per month and to ₹1.20 at about 1.3 lakh. With the low calls-per-GPU estimate, those points move to about 66,000 and 2 lakh.
+1. **Telephony, not GPU, is the largest cost at scale.** With Plivo's quoted ₹0.38/min and 30-second pulses, telephony costs ₹0.44/min on 1.5-minute calls and ₹0.40/min on 4-minute calls. Number rental and a possible TRAI A2P termination charge come on top. At 10 lakh min/month on an E2E L4 stack, telephony is about 70% of the ₹0.71/min fully loaded cost. Carrier negotiation is worth as much as model optimisation.
+2. **The ₹1.20/min COGS target is reachable, but only with pooled volume.** The platform has a floor of about ₹76,000 per month: one warm GPU (₹35,280 on E2E L4), two CPU nodes for media and orchestration (₹13,248), and fixed services (₹27,000, estimated). On E2E L4 with mid estimates, fully loaded cost per minute falls to ₹2.00 at about 51,000 platform minutes per month and to ₹1.20 at about 1.4 lakh. With the low calls-per-GPU estimate, those points move to about 67,000 and 2.2 lakh.
 3. **Below about 50,000 min/month, every plan loses money.** At 10,000 min/month, cost is about ₹8/min, almost all of it idle capacity. Early tenants should share one pool, and the pilot phase needs a budget for that.
 4. **Small GPUs win at MIVA's likely volumes.** Up to a few lakh minutes per month, one H100 sits mostly idle (5% utilisation at 1 lakh min). L4-class cards scale in smaller steps and track the daily curve better. Bigger GPUs only catch up at around 10 lakh min/month, and only if their calls-per-GPU estimates hold.
-5. **E2E Networks is the cheapest India-resident option found.** E2E L4 at ₹49/h on demand is cheaper than GCP Mumbai (₹68/h) and AWS Mumbai (₹90/h) on demand. AWS Mumbai spot (about ₹42/h) is cheaper but can be pre-empted mid-call. Yotta's published prices are 2-3 times E2E's for the same GPU.
+5. **E2E Networks is the cheapest India-resident option found.** E2E L4 at ₹49/h on demand is cheaper than GCP Mumbai (₹68/h) and AWS Mumbai (₹90/h) on demand. Yotta's published prices are 2-3 times E2E's for the same GPU. Spot capacity is the wild card: E2E lists H100 spot at ₹70/h and A100 80GB spot at ₹66/h, and AWS Mumbai L4 spot is about ₹42/h. With the mid estimate, an H100 at ₹70/h gives the cheapest India-resident GPU minute at 10 lakh min/month (₹0.07, against ₹0.16 for an L4 on demand). Spot can be interrupted mid-call, though, so it is only usable above an on-demand floor, with calls able to move between workers.
 6. **Daily utilisation is the second-biggest lever after calls per GPU.** Indian call traffic is concentrated in business hours. In the estimated traffic shape the busiest hour carries 2.7 times the average load. Hourly autoscaling lifts GPU utilisation from 3% to 66% as volume grows from 10,000 to 10 lakh min/month. Outbound campaigns can be scheduled into troughs, which raises utilisation further. The dialer should do this.
 7. **Serverless (per-second) GPUs lower the cost of starting out**, but none were found with India data residency. RunPod Serverless L4 brings GPU cost at 1,000 min/month down to ₹1.39/min, against ₹35/min for an always-on GPU. It is a fit for non-health tenants who don't need Indian data residency, and for burst overflow. Cold starts are not modelled and must be measured.
-8. **The draft price ladder keeps a positive gross margin at ≥ 1 lakh platform minutes**, even with the low calls-per-GPU estimate (15% to 46%, see the ladder table). At 10 lakh minutes, margins are 54% to 75%.
+8. **The draft price ladder keeps a positive gross margin at ≥ 1 lakh platform minutes**, even with the low calls-per-GPU estimate (14% to 45%, see the ladder table). At 10 lakh minutes, margins are 52% to 74%.
+9. **Large enterprise deals will be priced against about ₹1.5/min.** Bolna advertises enterprise pricing "as low as ₹1.5/min" (from the research thread, PR #3). At 10 lakh platform minutes, cost is ₹0.71-0.87/min, which leaves room. At 1 lakh it is ₹1.39-1.60, which does not. Below about 5 lakh platform minutes, do not match ₹1.5.
 
 ## How the model works
 
@@ -64,13 +65,13 @@ These are the numbers most likely to be wrong. The sensitivity grids below show 
 
 **CPU and platform (estimated).** Media and orchestration nodes are E2E C3.16GB (8 vCPU, ₹9.2/h quoted), 50 concurrent calls per node, at least two nodes for HA, autoscaled hourly. Fixed services (API, Postgres, Redis, queue, monitoring, backups) are set at ₹27,000/month. Recordings are 16 kbps Opus (0.12 MB/min) kept for 3 months at ₹2.5/GB-month (quoted E2E object storage). Media stays inside the India data centre, so bandwidth is set to zero; E2E publishes no egress fee.
 
-**Telephony.** Each call is billed in whole pulses, which averages half a pulse of round-up per call. Plivo Zentrunk is the default (₹0.38/min, 30 s pulse, ₹200/number/month, quoted). One number is assumed per 5,000 min/month (estimated).
+**Telephony.** Each call is billed in whole pulses, which averages half a pulse of round-up per call. Plivo Zentrunk is the default (₹0.38/min, 30 s pulse, ₹200/number/month, quoted). One number is assumed per 5,000 min/month (estimated). The model also adds the TRAI TCCCPR Fourth Amendment (4 Nov 2026) termination charge of up to ₹0.05/min on A2P calls, excluding the 140/1600/1601 series. It is not in force until TRAI notifies a date, and is so far known only from a secondary source. Applied to an estimated 50% outbound share, it adds ₹0.025/min.
 
 **Not modelled in v1:** cold-start latency, spot pre-emption, live-call migration, mixing reserved and on-demand capacity, separate GPU pools for STT, LLM and TTS, hosted-API stacks (paying per token or per character instead of renting GPUs), support and sales costs, and payment-gateway fees beyond the 2% in the ladder.
 
 ## India data residency
 
-All E2E, Yotta, GCP `asia-south1` and AWS `ap-south-1` rows keep data in India. RunPod, Vast.ai and the Azure reference row do not. Healthcare tenants, starting with MediVault, should be restricted to India-resident offers; the cost gap at 1 lakh min/month between E2E L4 and the cheapest non-India option (Vast.ai L4) is about ₹0.18/min. Azure Central India GPU prices could not be read from a public page this round and are still to be checked.
+All E2E, Yotta, GCP `asia-south1` and AWS `ap-south-1` rows keep data in India. RunPod, Vast.ai and the Azure reference row do not. Healthcare tenants, starting with MediVault, should be restricted to India-resident offers; at 1 lakh min/month, E2E L4 costs about ₹0.18/min more than the cheapest non-India option (Vast.ai L4). Azure Central India GPU prices could not be read from a public page this round and are still to be checked.
 
 ## Draft price ladder
 
@@ -88,7 +89,7 @@ Guard rails:
 - Do not sell Enterprise below ₹1.90 until calls per GPU is measured. At ₹1.90 with the low estimate and 1 lakh platform minutes, margin is only 15%.
 - Concurrency caps per plan protect the peak hour, because the peak drives GPU count.
 - Offer an off-peak outbound rate (for example ₹0.30/min lower outside 10:00-17:00) once the dialer can shift campaigns, since off-peak minutes cost almost nothing extra.
-- Pass telephony through at cost for tenants who bring their own SIP trunk, and price the agent minute alone (at about ₹0.45/min less).
+- Pass telephony through at cost for tenants who bring their own SIP trunk, and price the agent minute alone (about ₹0.50/min less).
 
 ## What to measure next
 
@@ -116,6 +117,8 @@ _USD/INR 92.76. Prices exclude GST. Calls per GPU are **estimated**._
 | E2E Networks | A100 80GB | ₹189.00 | hourly | yes | quoted | 2026-12-10 | [link](https://www.e2enetworks.com/pricing) |
 | E2E Networks | H100 80GB | ₹379.05 | hourly | yes | quoted | 2026-12-10 | [link](https://www.e2enetworks.com/pricing) |
 | E2E Networks | H100 80GB | ₹347.70 | monthly | yes | quoted | 2026-12-10 | [link](https://www.e2enetworks.com/pricing) |
+| E2E Networks | A100 80GB | ₹66.00 | hourly | yes | quoted | 2026-12-14 | [link](https://www.e2enetworks.com/pricing) |
+| E2E Networks | H100 80GB | ₹70.00 | hourly | yes | quoted | 2026-12-14 | [link](https://www.e2enetworks.com/pricing) |
 | E2E Networks | T4 16GB | ₹30.00 | hourly | yes | quoted | 2026-12-10 | [link](https://www.e2enetworks.com/pricing) |
 | Yotta Shakti Cloud | L40S 48GB | ₹302.00 | hourly | yes | quoted | 2026-12-14 | [link](https://shakticloud.ai/pricing.html) |
 | Yotta Shakti Cloud | L40S 48GB | ₹247.39 | monthly | yes | quoted | 2026-12-14 | [link](https://shakticloud.ai/pricing.html) |
@@ -150,133 +153,137 @@ _USD/INR 92.76. Prices exclude GST. Calls per GPU are **estimated**._
 
 | GPU offer | Min/month | Strategy | Peak GPUs | GPU util. | GPU ₹/min | CPU+storage ₹/min | Telephony ₹/min | Variable COGS ₹/min | Fixed platform ₹/min | Total ₹/min |
 |---|---|---|---|---|---|---|---|---|---|---|
-| E2E Networks L4 24GB | 1,000 | always_on | 1 | 0% | ₹35.28 | ₹13.25 | ₹0.64 | ₹49.17 | ₹27.00 | ₹76.17 |
-| E2E Networks L4 24GB | 10,000 | always_on | 1 | 3% | ₹3.53 | ₹1.33 | ₹0.48 | ₹5.34 | ₹2.70 | ₹8.04 |
-| E2E Networks L4 24GB | 1,00,000 | autoscale | 2 | 23% | ₹0.48 | ₹0.13 | ₹0.48 | ₹1.09 | ₹0.27 | ₹1.36 |
-| E2E Networks L4 24GB | 10,00,000 | autoscale | 11 | 66% | ₹0.16 | ₹0.01 | ₹0.48 | ₹0.66 | ₹0.03 | ₹0.69 |
-| E2E Networks L40S 48GB | 1,000 | always_on | 1 | 0% | ₹73.44 | ₹13.25 | ₹0.64 | ₹87.33 | ₹27.00 | ₹114.33 |
-| E2E Networks L40S 48GB | 10,000 | always_on | 1 | 1% | ₹7.34 | ₹1.33 | ₹0.48 | ₹9.15 | ₹2.70 | ₹11.85 |
-| E2E Networks L40S 48GB | 1,00,000 | always_on | 1 | 14% | ₹0.73 | ₹0.13 | ₹0.48 | ₹1.35 | ₹0.27 | ₹1.62 |
-| E2E Networks L40S 48GB | 10,00,000 | autoscale | 5 | 54% | ₹0.19 | ₹0.01 | ₹0.48 | ₹0.68 | ₹0.03 | ₹0.71 |
-| E2E Networks H100 80GB (on-demand) | 1,000 | always_on | 1 | 0% | ₹272.92 | ₹13.25 | ₹0.64 | ₹286.81 | ₹27.00 | ₹313.81 |
-| E2E Networks H100 80GB (on-demand) | 10,000 | always_on | 1 | 1% | ₹27.29 | ₹1.33 | ₹0.48 | ₹29.10 | ₹2.70 | ₹31.80 |
-| E2E Networks H100 80GB (on-demand) | 1,00,000 | always_on | 1 | 5% | ₹2.73 | ₹0.13 | ₹0.48 | ₹3.35 | ₹0.27 | ₹3.62 |
-| E2E Networks H100 80GB (on-demand) | 10,00,000 | autoscale | 2 | 40% | ₹0.38 | ₹0.01 | ₹0.48 | ₹0.88 | ₹0.03 | ₹0.90 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 1,000 | always_on | 4 | 0% | ₹624.96 | ₹13.25 | ₹0.64 | ₹638.85 | ₹27.00 | ₹665.85 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 10,000 | always_on | 4 | 0% | ₹62.50 | ₹1.33 | ₹0.48 | ₹64.31 | ₹2.70 | ₹67.01 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 1,00,000 | always_on | 4 | 3% | ₹6.25 | ₹0.13 | ₹0.48 | ₹6.87 | ₹0.27 | ₹7.14 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 10,00,000 | always_on | 5 | 27% | ₹0.78 | ₹0.01 | ₹0.48 | ₹1.28 | ₹0.03 | ₹1.31 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 1,000 | always_on | 1 | 0% | ₹49.13 | ₹13.25 | ₹0.64 | ₹63.03 | ₹27.00 | ₹90.03 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 10,000 | always_on | 1 | 3% | ₹4.91 | ₹1.33 | ₹0.48 | ₹6.72 | ₹2.70 | ₹9.42 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 1,00,000 | autoscale | 2 | 23% | ₹0.66 | ₹0.13 | ₹0.48 | ₹1.28 | ₹0.27 | ₹1.55 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 10,00,000 | autoscale | 11 | 66% | ₹0.23 | ₹0.01 | ₹0.48 | ₹0.73 | ₹0.03 | ₹0.75 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 1,000 | always_on | 1 | 0% | ₹30.05 | ₹13.25 | ₹0.64 | ₹43.95 | ₹27.00 | ₹70.95 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 10,000 | always_on | 1 | 3% | ₹3.01 | ₹1.33 | ₹0.48 | ₹4.81 | ₹2.70 | ₹7.51 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 1,00,000 | autoscale | 2 | 23% | ₹0.41 | ₹0.13 | ₹0.48 | ₹1.02 | ₹0.27 | ₹1.29 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 10,00,000 | autoscale | 11 | 66% | ₹0.14 | ₹0.01 | ₹0.48 | ₹0.64 | ₹0.03 | ₹0.66 |
-| RunPod Serverless L4 24GB (serverless) | 1,000 | serverless | 1 | 11% | ₹1.39 | ₹13.25 | ₹0.64 | ₹15.28 | ₹27.00 | ₹42.28 |
-| RunPod Serverless L4 24GB (serverless) | 10,000 | serverless | 1 | 14% | ₹1.13 | ₹1.33 | ₹0.48 | ₹2.94 | ₹2.70 | ₹5.64 |
-| RunPod Serverless L4 24GB (serverless) | 1,00,000 | serverless | 2 | 42% | ₹0.37 | ₹0.13 | ₹0.48 | ₹0.99 | ₹0.27 | ₹1.26 |
-| RunPod Serverless L4 24GB (serverless) | 10,00,000 | serverless | 11 | 76% | ₹0.20 | ₹0.01 | ₹0.48 | ₹0.70 | ₹0.03 | ₹0.73 |
-| Vast.ai RTX 4090 24GB (median) | 1,000 | always_on | 1 | 0% | ₹33.39 | ₹13.25 | ₹0.64 | ₹47.29 | ₹27.00 | ₹74.29 |
-| Vast.ai RTX 4090 24GB (median) | 10,000 | always_on | 1 | 2% | ₹3.34 | ₹1.33 | ₹0.48 | ₹5.15 | ₹2.70 | ₹7.85 |
-| Vast.ai RTX 4090 24GB (median) | 1,00,000 | autoscale | 2 | 20% | ₹0.42 | ₹0.13 | ₹0.48 | ₹1.03 | ₹0.27 | ₹1.30 |
-| Vast.ai RTX 4090 24GB (median) | 10,00,000 | autoscale | 9 | 63% | ₹0.13 | ₹0.01 | ₹0.48 | ₹0.63 | ₹0.03 | ₹0.65 |
+| E2E Networks L4 24GB | 1,000 | always_on | 1 | 0% | ₹35.28 | ₹13.25 | ₹0.67 | ₹49.20 | ₹27.00 | ₹76.20 |
+| E2E Networks L4 24GB | 10,000 | always_on | 1 | 3% | ₹3.53 | ₹1.33 | ₹0.51 | ₹5.36 | ₹2.70 | ₹8.06 |
+| E2E Networks L4 24GB | 1,00,000 | autoscale | 2 | 23% | ₹0.48 | ₹0.13 | ₹0.51 | ₹1.12 | ₹0.27 | ₹1.39 |
+| E2E Networks L4 24GB | 10,00,000 | autoscale | 11 | 66% | ₹0.16 | ₹0.01 | ₹0.51 | ₹0.69 | ₹0.03 | ₹0.71 |
+| E2E Networks L40S 48GB | 1,000 | always_on | 1 | 0% | ₹73.44 | ₹13.25 | ₹0.67 | ₹87.36 | ₹27.00 | ₹114.36 |
+| E2E Networks L40S 48GB | 10,000 | always_on | 1 | 1% | ₹7.34 | ₹1.33 | ₹0.51 | ₹9.18 | ₹2.70 | ₹11.88 |
+| E2E Networks L40S 48GB | 1,00,000 | always_on | 1 | 14% | ₹0.73 | ₹0.13 | ₹0.51 | ₹1.38 | ₹0.27 | ₹1.65 |
+| E2E Networks L40S 48GB | 10,00,000 | autoscale | 5 | 54% | ₹0.19 | ₹0.01 | ₹0.51 | ₹0.71 | ₹0.03 | ₹0.74 |
+| E2E Networks H100 80GB (on-demand) | 1,000 | always_on | 1 | 0% | ₹272.92 | ₹13.25 | ₹0.67 | ₹286.83 | ₹27.00 | ₹313.83 |
+| E2E Networks H100 80GB (on-demand) | 10,000 | always_on | 1 | 1% | ₹27.29 | ₹1.33 | ₹0.51 | ₹29.13 | ₹2.70 | ₹31.83 |
+| E2E Networks H100 80GB (on-demand) | 1,00,000 | always_on | 1 | 5% | ₹2.73 | ₹0.13 | ₹0.51 | ₹3.37 | ₹0.27 | ₹3.64 |
+| E2E Networks H100 80GB (on-demand) | 10,00,000 | autoscale | 2 | 40% | ₹0.38 | ₹0.01 | ₹0.51 | ₹0.90 | ₹0.03 | ₹0.93 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 1,000 | always_on | 4 | 0% | ₹624.96 | ₹13.25 | ₹0.67 | ₹638.88 | ₹27.00 | ₹665.88 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 10,000 | always_on | 4 | 0% | ₹62.50 | ₹1.33 | ₹0.51 | ₹64.33 | ₹2.70 | ₹67.03 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 1,00,000 | always_on | 4 | 3% | ₹6.25 | ₹0.13 | ₹0.51 | ₹6.89 | ₹0.27 | ₹7.16 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 10,00,000 | always_on | 5 | 27% | ₹0.78 | ₹0.01 | ₹0.51 | ₹1.30 | ₹0.03 | ₹1.33 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 1,000 | always_on | 1 | 0% | ₹49.13 | ₹13.25 | ₹0.67 | ₹63.05 | ₹27.00 | ₹90.05 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 10,000 | always_on | 1 | 3% | ₹4.91 | ₹1.33 | ₹0.51 | ₹6.75 | ₹2.70 | ₹9.45 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 1,00,000 | autoscale | 2 | 23% | ₹0.66 | ₹0.13 | ₹0.51 | ₹1.30 | ₹0.27 | ₹1.57 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 10,00,000 | autoscale | 11 | 66% | ₹0.23 | ₹0.01 | ₹0.51 | ₹0.75 | ₹0.03 | ₹0.78 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 1,000 | always_on | 1 | 0% | ₹30.05 | ₹13.25 | ₹0.67 | ₹43.97 | ₹27.00 | ₹70.97 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 10,000 | always_on | 1 | 3% | ₹3.01 | ₹1.33 | ₹0.51 | ₹4.84 | ₹2.70 | ₹7.54 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 1,00,000 | autoscale | 2 | 23% | ₹0.41 | ₹0.13 | ₹0.51 | ₹1.05 | ₹0.27 | ₹1.32 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 10,00,000 | autoscale | 11 | 66% | ₹0.14 | ₹0.01 | ₹0.51 | ₹0.66 | ₹0.03 | ₹0.69 |
+| RunPod Serverless L4 24GB (serverless) | 1,000 | serverless | 1 | 11% | ₹1.39 | ₹13.25 | ₹0.67 | ₹15.30 | ₹27.00 | ₹42.30 |
+| RunPod Serverless L4 24GB (serverless) | 10,000 | serverless | 1 | 14% | ₹1.13 | ₹1.33 | ₹0.51 | ₹2.96 | ₹2.70 | ₹5.66 |
+| RunPod Serverless L4 24GB (serverless) | 1,00,000 | serverless | 2 | 42% | ₹0.37 | ₹0.13 | ₹0.51 | ₹1.01 | ₹0.27 | ₹1.28 |
+| RunPod Serverless L4 24GB (serverless) | 10,00,000 | serverless | 11 | 76% | ₹0.20 | ₹0.01 | ₹0.51 | ₹0.73 | ₹0.03 | ₹0.75 |
+| Vast.ai RTX 4090 24GB (median) | 1,000 | always_on | 1 | 0% | ₹33.39 | ₹13.25 | ₹0.67 | ₹47.31 | ₹27.00 | ₹74.31 |
+| Vast.ai RTX 4090 24GB (median) | 10,000 | always_on | 1 | 2% | ₹3.34 | ₹1.33 | ₹0.51 | ₹5.17 | ₹2.70 | ₹7.87 |
+| Vast.ai RTX 4090 24GB (median) | 1,00,000 | autoscale | 2 | 20% | ₹0.42 | ₹0.13 | ₹0.51 | ₹1.06 | ₹0.27 | ₹1.33 |
+| Vast.ai RTX 4090 24GB (median) | 10,00,000 | autoscale | 9 | 63% | ₹0.13 | ₹0.01 | ₹0.51 | ₹0.65 | ₹0.03 | ₹0.68 |
 
 #### Headline: shortlisted stacks, 4.0-minute average call, mid calls/GPU
 
 | GPU offer | Min/month | Strategy | Peak GPUs | GPU util. | GPU ₹/min | CPU+storage ₹/min | Telephony ₹/min | Variable COGS ₹/min | Fixed platform ₹/min | Total ₹/min |
 |---|---|---|---|---|---|---|---|---|---|---|
-| E2E Networks L4 24GB | 1,000 | always_on | 1 | 0% | ₹35.28 | ₹13.25 | ₹0.60 | ₹49.13 | ₹27.00 | ₹76.13 |
-| E2E Networks L4 24GB | 10,000 | always_on | 1 | 3% | ₹3.53 | ₹1.33 | ₹0.44 | ₹5.30 | ₹2.70 | ₹8.00 |
-| E2E Networks L4 24GB | 1,00,000 | autoscale | 2 | 22% | ₹0.48 | ₹0.13 | ₹0.44 | ₹1.05 | ₹0.27 | ₹1.32 |
-| E2E Networks L4 24GB | 10,00,000 | autoscale | 11 | 64% | ₹0.16 | ₹0.01 | ₹0.44 | ₹0.62 | ₹0.03 | ₹0.65 |
-| E2E Networks L40S 48GB | 1,000 | always_on | 1 | 0% | ₹73.44 | ₹13.25 | ₹0.60 | ₹87.29 | ₹27.00 | ₹114.29 |
-| E2E Networks L40S 48GB | 10,000 | always_on | 1 | 1% | ₹7.34 | ₹1.33 | ₹0.44 | ₹9.11 | ₹2.70 | ₹11.81 |
-| E2E Networks L40S 48GB | 1,00,000 | always_on | 1 | 13% | ₹0.73 | ₹0.13 | ₹0.44 | ₹1.31 | ₹0.27 | ₹1.58 |
-| E2E Networks L40S 48GB | 10,00,000 | autoscale | 5 | 53% | ₹0.18 | ₹0.01 | ₹0.44 | ₹0.64 | ₹0.03 | ₹0.67 |
-| E2E Networks H100 80GB (on-demand) | 1,000 | always_on | 1 | 0% | ₹272.92 | ₹13.25 | ₹0.60 | ₹286.77 | ₹27.00 | ₹313.77 |
-| E2E Networks H100 80GB (on-demand) | 10,000 | always_on | 1 | 1% | ₹27.29 | ₹1.33 | ₹0.44 | ₹29.06 | ₹2.70 | ₹31.76 |
-| E2E Networks H100 80GB (on-demand) | 1,00,000 | always_on | 1 | 5% | ₹2.73 | ₹0.13 | ₹0.44 | ₹3.31 | ₹0.27 | ₹3.58 |
-| E2E Networks H100 80GB (on-demand) | 10,00,000 | autoscale | 2 | 38% | ₹0.38 | ₹0.01 | ₹0.44 | ₹0.84 | ₹0.03 | ₹0.86 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 1,000 | always_on | 4 | 0% | ₹624.96 | ₹13.25 | ₹0.60 | ₹638.81 | ₹27.00 | ₹665.81 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 10,000 | always_on | 4 | 0% | ₹62.50 | ₹1.33 | ₹0.44 | ₹64.27 | ₹2.70 | ₹66.97 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 1,00,000 | always_on | 4 | 3% | ₹6.25 | ₹0.13 | ₹0.44 | ₹6.83 | ₹0.27 | ₹7.10 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 10,00,000 | always_on | 5 | 26% | ₹0.78 | ₹0.01 | ₹0.44 | ₹1.24 | ₹0.03 | ₹1.27 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 1,000 | always_on | 1 | 0% | ₹49.13 | ₹13.25 | ₹0.60 | ₹62.99 | ₹27.00 | ₹89.99 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 10,000 | always_on | 1 | 3% | ₹4.91 | ₹1.33 | ₹0.44 | ₹6.68 | ₹2.70 | ₹9.38 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 1,00,000 | autoscale | 2 | 22% | ₹0.66 | ₹0.13 | ₹0.44 | ₹1.24 | ₹0.27 | ₹1.51 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 10,00,000 | autoscale | 11 | 64% | ₹0.23 | ₹0.01 | ₹0.44 | ₹0.68 | ₹0.03 | ₹0.71 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 1,000 | always_on | 1 | 0% | ₹30.05 | ₹13.25 | ₹0.60 | ₹43.91 | ₹27.00 | ₹70.91 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 10,000 | always_on | 1 | 3% | ₹3.01 | ₹1.33 | ₹0.44 | ₹4.77 | ₹2.70 | ₹7.47 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 1,00,000 | autoscale | 2 | 22% | ₹0.41 | ₹0.13 | ₹0.44 | ₹0.98 | ₹0.27 | ₹1.25 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 10,00,000 | autoscale | 11 | 64% | ₹0.14 | ₹0.01 | ₹0.44 | ₹0.60 | ₹0.03 | ₹0.62 |
-| RunPod Serverless L4 24GB (serverless) | 1,000 | serverless | 1 | 11% | ₹1.33 | ₹13.25 | ₹0.60 | ₹15.19 | ₹27.00 | ₹42.19 |
-| RunPod Serverless L4 24GB (serverless) | 10,000 | serverless | 1 | 14% | ₹1.09 | ₹1.33 | ₹0.44 | ₹2.86 | ₹2.70 | ₹5.56 |
-| RunPod Serverless L4 24GB (serverless) | 1,00,000 | serverless | 2 | 41% | ₹0.36 | ₹0.13 | ₹0.44 | ₹0.94 | ₹0.27 | ₹1.21 |
-| RunPod Serverless L4 24GB (serverless) | 10,00,000 | serverless | 11 | 76% | ₹0.20 | ₹0.01 | ₹0.44 | ₹0.65 | ₹0.03 | ₹0.68 |
-| Vast.ai RTX 4090 24GB (median) | 1,000 | always_on | 1 | 0% | ₹33.39 | ₹13.25 | ₹0.60 | ₹47.25 | ₹27.00 | ₹74.25 |
-| Vast.ai RTX 4090 24GB (median) | 10,000 | always_on | 1 | 2% | ₹3.34 | ₹1.33 | ₹0.44 | ₹5.11 | ₹2.70 | ₹7.81 |
-| Vast.ai RTX 4090 24GB (median) | 1,00,000 | autoscale | 2 | 19% | ₹0.42 | ₹0.13 | ₹0.44 | ₹0.99 | ₹0.27 | ₹1.26 |
-| Vast.ai RTX 4090 24GB (median) | 10,00,000 | autoscale | 9 | 61% | ₹0.13 | ₹0.01 | ₹0.44 | ₹0.59 | ₹0.03 | ₹0.61 |
+| E2E Networks L4 24GB | 1,000 | always_on | 1 | 0% | ₹35.28 | ₹13.25 | ₹0.63 | ₹49.16 | ₹27.00 | ₹76.16 |
+| E2E Networks L4 24GB | 10,000 | always_on | 1 | 3% | ₹3.53 | ₹1.33 | ₹0.47 | ₹5.32 | ₹2.70 | ₹8.02 |
+| E2E Networks L4 24GB | 1,00,000 | autoscale | 2 | 22% | ₹0.48 | ₹0.13 | ₹0.47 | ₹1.08 | ₹0.27 | ₹1.35 |
+| E2E Networks L4 24GB | 10,00,000 | autoscale | 11 | 64% | ₹0.16 | ₹0.01 | ₹0.47 | ₹0.65 | ₹0.03 | ₹0.67 |
+| E2E Networks L40S 48GB | 1,000 | always_on | 1 | 0% | ₹73.44 | ₹13.25 | ₹0.63 | ₹87.32 | ₹27.00 | ₹114.32 |
+| E2E Networks L40S 48GB | 10,000 | always_on | 1 | 1% | ₹7.34 | ₹1.33 | ₹0.47 | ₹9.14 | ₹2.70 | ₹11.84 |
+| E2E Networks L40S 48GB | 1,00,000 | always_on | 1 | 13% | ₹0.73 | ₹0.13 | ₹0.47 | ₹1.34 | ₹0.27 | ₹1.61 |
+| E2E Networks L40S 48GB | 10,00,000 | autoscale | 5 | 53% | ₹0.18 | ₹0.01 | ₹0.47 | ₹0.67 | ₹0.03 | ₹0.69 |
+| E2E Networks H100 80GB (on-demand) | 1,000 | always_on | 1 | 0% | ₹272.92 | ₹13.25 | ₹0.63 | ₹286.79 | ₹27.00 | ₹313.79 |
+| E2E Networks H100 80GB (on-demand) | 10,000 | always_on | 1 | 1% | ₹27.29 | ₹1.33 | ₹0.47 | ₹29.09 | ₹2.70 | ₹31.79 |
+| E2E Networks H100 80GB (on-demand) | 1,00,000 | always_on | 1 | 5% | ₹2.73 | ₹0.13 | ₹0.47 | ₹3.33 | ₹0.27 | ₹3.60 |
+| E2E Networks H100 80GB (on-demand) | 10,00,000 | autoscale | 2 | 38% | ₹0.38 | ₹0.01 | ₹0.47 | ₹0.86 | ₹0.03 | ₹0.89 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 1,000 | always_on | 4 | 0% | ₹624.96 | ₹13.25 | ₹0.63 | ₹638.84 | ₹27.00 | ₹665.84 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 10,000 | always_on | 4 | 0% | ₹62.50 | ₹1.33 | ₹0.47 | ₹64.29 | ₹2.70 | ₹66.99 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 1,00,000 | always_on | 4 | 3% | ₹6.25 | ₹0.13 | ₹0.47 | ₹6.85 | ₹0.27 | ₹7.12 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 10,00,000 | always_on | 5 | 26% | ₹0.78 | ₹0.01 | ₹0.47 | ₹1.26 | ₹0.03 | ₹1.29 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 1,000 | always_on | 1 | 0% | ₹49.13 | ₹13.25 | ₹0.63 | ₹63.01 | ₹27.00 | ₹90.01 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 10,000 | always_on | 1 | 3% | ₹4.91 | ₹1.33 | ₹0.47 | ₹6.71 | ₹2.70 | ₹9.41 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 1,00,000 | autoscale | 2 | 22% | ₹0.66 | ₹0.13 | ₹0.47 | ₹1.27 | ₹0.27 | ₹1.54 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 10,00,000 | autoscale | 11 | 64% | ₹0.23 | ₹0.01 | ₹0.47 | ₹0.71 | ₹0.03 | ₹0.74 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 1,000 | always_on | 1 | 0% | ₹30.05 | ₹13.25 | ₹0.63 | ₹43.93 | ₹27.00 | ₹70.93 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 10,000 | always_on | 1 | 3% | ₹3.01 | ₹1.33 | ₹0.47 | ₹4.80 | ₹2.70 | ₹7.50 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 1,00,000 | autoscale | 2 | 22% | ₹0.41 | ₹0.13 | ₹0.47 | ₹1.01 | ₹0.27 | ₹1.28 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 10,00,000 | autoscale | 11 | 64% | ₹0.14 | ₹0.01 | ₹0.47 | ₹0.62 | ₹0.03 | ₹0.65 |
+| RunPod Serverless L4 24GB (serverless) | 1,000 | serverless | 1 | 11% | ₹1.33 | ₹13.25 | ₹0.63 | ₹15.21 | ₹27.00 | ₹42.21 |
+| RunPod Serverless L4 24GB (serverless) | 10,000 | serverless | 1 | 14% | ₹1.09 | ₹1.33 | ₹0.47 | ₹2.89 | ₹2.70 | ₹5.59 |
+| RunPod Serverless L4 24GB (serverless) | 1,00,000 | serverless | 2 | 41% | ₹0.36 | ₹0.13 | ₹0.47 | ₹0.96 | ₹0.27 | ₹1.23 |
+| RunPod Serverless L4 24GB (serverless) | 10,00,000 | serverless | 11 | 76% | ₹0.20 | ₹0.01 | ₹0.47 | ₹0.68 | ₹0.03 | ₹0.71 |
+| Vast.ai RTX 4090 24GB (median) | 1,000 | always_on | 1 | 0% | ₹33.39 | ₹13.25 | ₹0.63 | ₹47.27 | ₹27.00 | ₹74.27 |
+| Vast.ai RTX 4090 24GB (median) | 10,000 | always_on | 1 | 2% | ₹3.34 | ₹1.33 | ₹0.47 | ₹5.13 | ₹2.70 | ₹7.83 |
+| Vast.ai RTX 4090 24GB (median) | 1,00,000 | autoscale | 2 | 19% | ₹0.42 | ₹0.13 | ₹0.47 | ₹1.02 | ₹0.27 | ₹1.29 |
+| Vast.ai RTX 4090 24GB (median) | 10,00,000 | autoscale | 9 | 61% | ₹0.13 | ₹0.01 | ₹0.47 | ₹0.61 | ₹0.03 | ₹0.64 |
 
 #### All GPU offers, 1.5-minute calls, mid calls/GPU: total ₹/min (GPU ₹/min)
 
 | GPU offer | India | 1,000 min | 10,000 min | 1,00,000 min | 10,00,000 min |
 |---|---|---|---|---|---|
-| E2E Networks L4 24GB | yes | ₹76.17 (₹35.28) | ₹8.04 (₹3.53) | ₹1.36 (₹0.48) | ₹0.69 (₹0.16) |
-| E2E Networks L40S 48GB | yes | ₹114.33 (₹73.44) | ₹11.85 (₹7.34) | ₹1.62 (₹0.73) | ₹0.71 (₹0.19) |
-| E2E Networks A100 80GB | yes | ₹176.97 (₹136.08) | ₹18.12 (₹13.61) | ₹2.25 (₹1.36) | ₹0.80 (₹0.28) |
-| E2E Networks H100 80GB (on-demand) | yes | ₹313.81 (₹272.92) | ₹31.80 (₹27.29) | ₹3.62 (₹2.73) | ₹0.90 (₹0.38) |
-| E2E Networks H100 80GB (committed) | yes | ₹291.24 (₹250.34) | ₹29.54 (₹25.03) | ₹3.39 (₹2.50) | ₹1.03 (₹0.50) |
-| E2E Networks T4 16GB | yes | ₹62.49 (₹21.60) | ₹6.67 (₹2.16) | ₹1.31 (₹0.42) | ₹0.72 (₹0.19) |
-| Yotta Shakti Cloud L40S 48GB (on-demand VM) | yes | ₹258.33 (₹217.44) | ₹26.25 (₹21.74) | ₹3.06 (₹2.17) | ₹1.07 (₹0.55) |
-| Yotta Shakti Cloud L40S 48GB (reserved VM) | yes | ₹219.01 (₹178.12) | ₹22.32 (₹17.81) | ₹2.67 (₹1.78) | ₹1.42 (₹0.89) |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | yes | ₹665.85 (₹624.96) | ₹67.01 (₹62.50) | ₹7.14 (₹6.25) | ₹1.31 (₹0.78) |
-| Yotta Shakti Cloud H100 80GB (reserved VM) | yes | ₹433.63 (₹392.74) | ₹43.78 (₹39.27) | ₹4.81 (₹3.93) | ₹1.31 (₹0.79) |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | yes | ₹90.03 (₹49.13) | ₹9.42 (₹4.91) | ₹1.55 (₹0.66) | ₹0.75 (₹0.23) |
-| GCP asia-south1 L4 24GB (g2-standard-4) (spot) | yes | ₹83.91 (₹43.02) | ₹8.81 (₹4.30) | ₹1.47 (₹0.58) | ₹0.73 (₹0.20) |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (on-demand) | yes | ₹105.43 (₹64.54) | ₹10.96 (₹6.45) | ₹1.76 (₹0.87) | ₹0.83 (₹0.30) |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | yes | ₹70.95 (₹30.05) | ₹7.51 (₹3.01) | ₹1.29 (₹0.41) | ₹0.66 (₹0.14) |
-| Azure East US (no India price found) T4 16GB (NC4as_T4_v3) | no | ₹76.02 (₹35.13) | ₹8.02 (₹3.51) | ₹1.57 (₹0.69) | ₹0.84 (₹0.32) |
-| RunPod Secure Cloud L4 24GB | no | ₹86.97 (₹46.08) | ₹9.12 (₹4.61) | ₹1.51 (₹0.62) | ₹0.74 (₹0.22) |
-| RunPod Secure Cloud RTX 4090 24GB | no | ₹100.34 (₹59.44) | ₹10.45 (₹5.94) | ₹1.63 (₹0.74) | ₹0.76 (₹0.23) |
-| RunPod Secure Cloud L40S 48GB | no | ₹113.69 (₹72.80) | ₹11.79 (₹7.28) | ₹1.61 (₹0.73) | ₹0.71 (₹0.18) |
-| RunPod Secure Cloud H100 80GB PCIe | no | ₹233.91 (₹193.02) | ₹23.81 (₹19.30) | ₹2.82 (₹1.93) | ₹0.79 (₹0.27) |
-| RunPod Serverless L4 24GB (serverless) | no | ₹42.28 (₹1.39) | ₹5.64 (₹1.13) | ₹1.26 (₹0.37) | ₹0.73 (₹0.20) |
-| RunPod Serverless L40S 48GB (serverless) | no | ₹44.39 (₹3.50) | ₹7.35 (₹2.84) | ₹1.75 (₹0.87) | ₹0.80 (₹0.27) |
-| Vast.ai L4 24GB (median) | no | ₹62.93 (₹22.04) | ₹6.71 (₹2.20) | ₹1.18 (₹0.30) | ₹0.63 (₹0.10) |
-| Vast.ai RTX 4090 24GB (median) | no | ₹74.29 (₹33.39) | ₹7.85 (₹3.34) | ₹1.30 (₹0.42) | ₹0.65 (₹0.13) |
-| Vast.ai H100 80GB SXM (median) | no | ₹169.79 (₹128.90) | ₹17.40 (₹12.89) | ₹2.18 (₹1.29) | ₹0.70 (₹0.18) |
+| E2E Networks L4 24GB | yes | ₹76.20 (₹35.28) | ₹8.06 (₹3.53) | ₹1.39 (₹0.48) | ₹0.71 (₹0.16) |
+| E2E Networks L40S 48GB | yes | ₹114.36 (₹73.44) | ₹11.88 (₹7.34) | ₹1.65 (₹0.73) | ₹0.74 (₹0.19) |
+| E2E Networks A100 80GB | yes | ₹177.00 (₹136.08) | ₹18.14 (₹13.61) | ₹2.27 (₹1.36) | ₹0.83 (₹0.28) |
+| E2E Networks H100 80GB (on-demand) | yes | ₹313.83 (₹272.92) | ₹31.83 (₹27.29) | ₹3.64 (₹2.73) | ₹0.93 (₹0.38) |
+| E2E Networks H100 80GB (committed) | yes | ₹291.26 (₹250.34) | ₹29.57 (₹25.03) | ₹3.42 (₹2.50) | ₹1.05 (₹0.50) |
+| E2E Networks A100 80GB (spot) | yes | ₹88.44 (₹47.52) | ₹9.29 (₹4.75) | ₹1.39 (₹0.48) | ₹0.65 (₹0.10) |
+| E2E Networks H100 80GB (spot) | yes | ₹91.32 (₹50.40) | ₹9.57 (₹5.04) | ₹1.42 (₹0.50) | ₹0.62 (₹0.07) |
+| E2E Networks T4 16GB | yes | ₹62.52 (₹21.60) | ₹6.69 (₹2.16) | ₹1.33 (₹0.42) | ₹0.74 (₹0.19) |
+| Yotta Shakti Cloud L40S 48GB (on-demand VM) | yes | ₹258.36 (₹217.44) | ₹26.28 (₹21.74) | ₹3.09 (₹2.17) | ₹1.10 (₹0.55) |
+| Yotta Shakti Cloud L40S 48GB (reserved VM) | yes | ₹219.04 (₹178.12) | ₹22.35 (₹17.81) | ₹2.69 (₹1.78) | ₹1.44 (₹0.89) |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | yes | ₹665.88 (₹624.96) | ₹67.03 (₹62.50) | ₹7.16 (₹6.25) | ₹1.33 (₹0.78) |
+| Yotta Shakti Cloud H100 80GB (reserved VM) | yes | ₹433.66 (₹392.74) | ₹43.81 (₹39.27) | ₹4.84 (₹3.93) | ₹1.33 (₹0.79) |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | yes | ₹90.05 (₹49.13) | ₹9.45 (₹4.91) | ₹1.57 (₹0.66) | ₹0.78 (₹0.23) |
+| GCP asia-south1 L4 24GB (g2-standard-4) (spot) | yes | ₹83.94 (₹43.02) | ₹8.84 (₹4.30) | ₹1.49 (₹0.58) | ₹0.75 (₹0.20) |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (on-demand) | yes | ₹105.46 (₹64.54) | ₹10.99 (₹6.45) | ₹1.78 (₹0.87) | ₹0.85 (₹0.30) |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | yes | ₹70.97 (₹30.05) | ₹7.54 (₹3.01) | ₹1.32 (₹0.41) | ₹0.69 (₹0.14) |
+| Azure East US (no India price found) T4 16GB (NC4as_T4_v3) | no | ₹76.05 (₹35.13) | ₹8.05 (₹3.51) | ₹1.60 (₹0.69) | ₹0.86 (₹0.32) |
+| RunPod Secure Cloud L4 24GB | no | ₹87.00 (₹46.08) | ₹9.14 (₹4.61) | ₹1.53 (₹0.62) | ₹0.76 (₹0.22) |
+| RunPod Secure Cloud RTX 4090 24GB | no | ₹100.36 (₹59.44) | ₹10.48 (₹5.94) | ₹1.65 (₹0.74) | ₹0.78 (₹0.23) |
+| RunPod Secure Cloud L40S 48GB | no | ₹113.72 (₹72.80) | ₹11.81 (₹7.28) | ₹1.64 (₹0.73) | ₹0.73 (₹0.18) |
+| RunPod Secure Cloud H100 80GB PCIe | no | ₹233.93 (₹193.02) | ₹23.84 (₹19.30) | ₹2.84 (₹1.93) | ₹0.82 (₹0.27) |
+| RunPod Serverless L4 24GB (serverless) | no | ₹42.30 (₹1.39) | ₹5.66 (₹1.13) | ₹1.28 (₹0.37) | ₹0.75 (₹0.20) |
+| RunPod Serverless L40S 48GB (serverless) | no | ₹44.41 (₹3.50) | ₹7.37 (₹2.84) | ₹1.78 (₹0.87) | ₹0.82 (₹0.27) |
+| Vast.ai L4 24GB (median) | no | ₹62.96 (₹22.04) | ₹6.74 (₹2.20) | ₹1.21 (₹0.30) | ₹0.65 (₹0.10) |
+| Vast.ai RTX 4090 24GB (median) | no | ₹74.31 (₹33.39) | ₹7.87 (₹3.34) | ₹1.33 (₹0.42) | ₹0.68 (₹0.13) |
+| Vast.ai H100 80GB SXM (median) | no | ₹169.82 (₹128.90) | ₹17.42 (₹12.89) | ₹2.20 (₹1.29) | ₹0.73 (₹0.18) |
 
 #### All GPU offers, 4.0-minute calls, mid calls/GPU: total ₹/min (GPU ₹/min)
 
 | GPU offer | India | 1,000 min | 10,000 min | 1,00,000 min | 10,00,000 min |
 |---|---|---|---|---|---|
-| E2E Networks L4 24GB | yes | ₹76.13 (₹35.28) | ₹8.00 (₹3.53) | ₹1.32 (₹0.48) | ₹0.65 (₹0.16) |
-| E2E Networks L40S 48GB | yes | ₹114.29 (₹73.44) | ₹11.81 (₹7.34) | ₹1.58 (₹0.73) | ₹0.67 (₹0.18) |
-| E2E Networks A100 80GB | yes | ₹176.93 (₹136.08) | ₹18.08 (₹13.61) | ₹2.21 (₹1.36) | ₹0.76 (₹0.27) |
-| E2E Networks H100 80GB (on-demand) | yes | ₹313.77 (₹272.92) | ₹31.76 (₹27.29) | ₹3.58 (₹2.73) | ₹0.86 (₹0.38) |
-| E2E Networks H100 80GB (committed) | yes | ₹291.20 (₹250.34) | ₹29.50 (₹25.03) | ₹3.35 (₹2.50) | ₹0.99 (₹0.50) |
-| E2E Networks T4 16GB | yes | ₹62.45 (₹21.60) | ₹6.63 (₹2.16) | ₹1.27 (₹0.42) | ₹0.68 (₹0.19) |
-| Yotta Shakti Cloud L40S 48GB (on-demand VM) | yes | ₹258.29 (₹217.44) | ₹26.21 (₹21.74) | ₹3.02 (₹2.17) | ₹1.03 (₹0.54) |
-| Yotta Shakti Cloud L40S 48GB (reserved VM) | yes | ₹218.97 (₹178.12) | ₹22.28 (₹17.81) | ₹2.63 (₹1.78) | ₹1.38 (₹0.89) |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | yes | ₹665.81 (₹624.96) | ₹66.97 (₹62.50) | ₹7.10 (₹6.25) | ₹1.27 (₹0.78) |
-| Yotta Shakti Cloud H100 80GB (reserved VM) | yes | ₹433.59 (₹392.74) | ₹43.74 (₹39.27) | ₹4.77 (₹3.93) | ₹1.27 (₹0.79) |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | yes | ₹89.99 (₹49.13) | ₹9.38 (₹4.91) | ₹1.51 (₹0.66) | ₹0.71 (₹0.23) |
-| GCP asia-south1 L4 24GB (g2-standard-4) (spot) | yes | ₹83.87 (₹43.02) | ₹8.77 (₹4.30) | ₹1.43 (₹0.58) | ₹0.68 (₹0.20) |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (on-demand) | yes | ₹105.39 (₹64.54) | ₹10.92 (₹6.45) | ₹1.72 (₹0.87) | ₹0.78 (₹0.30) |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | yes | ₹70.91 (₹30.05) | ₹7.47 (₹3.01) | ₹1.25 (₹0.41) | ₹0.62 (₹0.14) |
-| Azure East US (no India price found) T4 16GB (NC4as_T4_v3) | no | ₹75.98 (₹35.13) | ₹7.98 (₹3.51) | ₹1.53 (₹0.69) | ₹0.80 (₹0.31) |
-| RunPod Secure Cloud L4 24GB | no | ₹86.93 (₹46.08) | ₹9.08 (₹4.61) | ₹1.47 (₹0.62) | ₹0.70 (₹0.21) |
-| RunPod Secure Cloud RTX 4090 24GB | no | ₹100.30 (₹59.44) | ₹10.41 (₹5.94) | ₹1.59 (₹0.74) | ₹0.71 (₹0.23) |
-| RunPod Secure Cloud L40S 48GB | no | ₹113.65 (₹72.80) | ₹11.75 (₹7.28) | ₹1.58 (₹0.73) | ₹0.67 (₹0.18) |
-| RunPod Secure Cloud H100 80GB PCIe | no | ₹233.87 (₹193.02) | ₹23.77 (₹19.30) | ₹2.78 (₹1.93) | ₹0.75 (₹0.27) |
-| RunPod Serverless L4 24GB (serverless) | no | ₹42.19 (₹1.33) | ₹5.56 (₹1.09) | ₹1.21 (₹0.36) | ₹0.68 (₹0.20) |
-| RunPod Serverless L40S 48GB (serverless) | no | ₹44.22 (₹3.36) | ₹7.22 (₹2.75) | ₹1.71 (₹0.86) | ₹0.75 (₹0.26) |
-| Vast.ai L4 24GB (median) | no | ₹62.89 (₹22.04) | ₹6.67 (₹2.20) | ₹1.14 (₹0.30) | ₹0.59 (₹0.10) |
-| Vast.ai RTX 4090 24GB (median) | no | ₹74.25 (₹33.39) | ₹7.81 (₹3.34) | ₹1.26 (₹0.42) | ₹0.61 (₹0.13) |
-| Vast.ai H100 80GB SXM (median) | no | ₹169.75 (₹128.90) | ₹17.36 (₹12.89) | ₹2.14 (₹1.29) | ₹0.66 (₹0.18) |
+| E2E Networks L4 24GB | yes | ₹76.16 (₹35.28) | ₹8.02 (₹3.53) | ₹1.35 (₹0.48) | ₹0.67 (₹0.16) |
+| E2E Networks L40S 48GB | yes | ₹114.32 (₹73.44) | ₹11.84 (₹7.34) | ₹1.61 (₹0.73) | ₹0.69 (₹0.18) |
+| E2E Networks A100 80GB | yes | ₹176.96 (₹136.08) | ₹18.10 (₹13.61) | ₹2.23 (₹1.36) | ₹0.78 (₹0.27) |
+| E2E Networks H100 80GB (on-demand) | yes | ₹313.79 (₹272.92) | ₹31.79 (₹27.29) | ₹3.60 (₹2.73) | ₹0.89 (₹0.38) |
+| E2E Networks H100 80GB (committed) | yes | ₹291.22 (₹250.34) | ₹29.53 (₹25.03) | ₹3.38 (₹2.50) | ₹1.01 (₹0.50) |
+| E2E Networks A100 80GB (spot) | yes | ₹88.40 (₹47.52) | ₹9.25 (₹4.75) | ₹1.35 (₹0.48) | ₹0.61 (₹0.10) |
+| E2E Networks H100 80GB (spot) | yes | ₹91.28 (₹50.40) | ₹9.53 (₹5.04) | ₹1.38 (₹0.50) | ₹0.58 (₹0.07) |
+| E2E Networks T4 16GB | yes | ₹62.48 (₹21.60) | ₹6.65 (₹2.16) | ₹1.29 (₹0.42) | ₹0.70 (₹0.19) |
+| Yotta Shakti Cloud L40S 48GB (on-demand VM) | yes | ₹258.32 (₹217.44) | ₹26.24 (₹21.74) | ₹3.05 (₹2.17) | ₹1.05 (₹0.54) |
+| Yotta Shakti Cloud L40S 48GB (reserved VM) | yes | ₹219.00 (₹178.12) | ₹22.31 (₹17.81) | ₹2.65 (₹1.78) | ₹1.40 (₹0.89) |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | yes | ₹665.84 (₹624.96) | ₹66.99 (₹62.50) | ₹7.12 (₹6.25) | ₹1.29 (₹0.78) |
+| Yotta Shakti Cloud H100 80GB (reserved VM) | yes | ₹433.62 (₹392.74) | ₹43.77 (₹39.27) | ₹4.80 (₹3.93) | ₹1.30 (₹0.79) |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | yes | ₹90.01 (₹49.13) | ₹9.41 (₹4.91) | ₹1.54 (₹0.66) | ₹0.74 (₹0.23) |
+| GCP asia-south1 L4 24GB (g2-standard-4) (spot) | yes | ₹83.90 (₹43.02) | ₹8.80 (₹4.30) | ₹1.45 (₹0.58) | ₹0.71 (₹0.20) |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (on-demand) | yes | ₹105.42 (₹64.54) | ₹10.95 (₹6.45) | ₹1.74 (₹0.87) | ₹0.81 (₹0.30) |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | yes | ₹70.93 (₹30.05) | ₹7.50 (₹3.01) | ₹1.28 (₹0.41) | ₹0.65 (₹0.14) |
+| Azure East US (no India price found) T4 16GB (NC4as_T4_v3) | no | ₹76.01 (₹35.13) | ₹8.01 (₹3.51) | ₹1.56 (₹0.69) | ₹0.82 (₹0.31) |
+| RunPod Secure Cloud L4 24GB | no | ₹86.96 (₹46.08) | ₹9.10 (₹4.61) | ₹1.49 (₹0.62) | ₹0.72 (₹0.21) |
+| RunPod Secure Cloud RTX 4090 24GB | no | ₹100.32 (₹59.44) | ₹10.44 (₹5.94) | ₹1.61 (₹0.74) | ₹0.74 (₹0.23) |
+| RunPod Secure Cloud L40S 48GB | no | ₹113.68 (₹72.80) | ₹11.77 (₹7.28) | ₹1.60 (₹0.73) | ₹0.69 (₹0.18) |
+| RunPod Secure Cloud H100 80GB PCIe | no | ₹233.90 (₹193.02) | ₹23.80 (₹19.30) | ₹2.80 (₹1.93) | ₹0.78 (₹0.27) |
+| RunPod Serverless L4 24GB (serverless) | no | ₹42.21 (₹1.33) | ₹5.59 (₹1.09) | ₹1.23 (₹0.36) | ₹0.71 (₹0.20) |
+| RunPod Serverless L40S 48GB (serverless) | no | ₹44.24 (₹3.36) | ₹7.25 (₹2.75) | ₹1.73 (₹0.86) | ₹0.77 (₹0.26) |
+| Vast.ai L4 24GB (median) | no | ₹62.92 (₹22.04) | ₹6.70 (₹2.20) | ₹1.17 (₹0.30) | ₹0.61 (₹0.10) |
+| Vast.ai RTX 4090 24GB (median) | no | ₹74.27 (₹33.39) | ₹7.83 (₹3.34) | ₹1.29 (₹0.42) | ₹0.64 (₹0.13) |
+| Vast.ai H100 80GB SXM (median) | no | ₹169.78 (₹128.90) | ₹17.38 (₹12.89) | ₹2.16 (₹1.29) | ₹0.69 (₹0.18) |
 
 #### GPU ₹ per served minute: E2E Networks L4 24GB at ₹49.00/h
 
@@ -328,61 +335,61 @@ _USD/INR 92.76. Prices exclude GST. Calls per GPU are **estimated**._
 
 | GPU offer | Low calls/GPU | Mid | High |
 |---|---|---|---|
-| E2E Networks L4 24GB | ₹1.57 (GPU ₹0.69, 32%) | ₹1.36 (GPU ₹0.48, 23%) | ₹1.24 (GPU ₹0.35, 18%) |
-| E2E Networks L40S 48GB | ₹1.80 (GPU ₹0.91, 20%) | ₹1.62 (GPU ₹0.73, 14%) | ₹1.62 (GPU ₹0.73, 8%) |
-| E2E Networks H100 80GB (on-demand) | ₹3.62 (GPU ₹2.73, 10%) | ₹3.62 (GPU ₹2.73, 5%) | ₹3.62 (GPU ₹2.73, 4%) |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | ₹7.14 (GPU ₹6.25, 6%) | ₹7.14 (GPU ₹6.25, 3%) | ₹7.14 (GPU ₹6.25, 2%) |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | ₹1.84 (GPU ₹0.96, 32%) | ₹1.55 (GPU ₹0.66, 23%) | ₹1.38 (GPU ₹0.49, 18%) |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | ₹1.47 (GPU ₹0.59, 32%) | ₹1.29 (GPU ₹0.41, 23%) | ₹1.19 (GPU ₹0.30, 18%) |
-| RunPod Serverless L4 24GB (serverless) | ₹1.40 (GPU ₹0.51, 61%) | ₹1.26 (GPU ₹0.37, 42%) | ₹1.23 (GPU ₹0.34, 26%) |
-| Vast.ai RTX 4090 24GB (median) | ₹1.45 (GPU ₹0.56, 29%) | ₹1.30 (GPU ₹0.42, 20%) | ₹1.22 (GPU ₹0.33, 15%) |
+| E2E Networks L4 24GB | ₹1.60 (GPU ₹0.69, 32%) | ₹1.39 (GPU ₹0.48, 23%) | ₹1.26 (GPU ₹0.35, 18%) |
+| E2E Networks L40S 48GB | ₹1.83 (GPU ₹0.91, 20%) | ₹1.65 (GPU ₹0.73, 14%) | ₹1.65 (GPU ₹0.73, 8%) |
+| E2E Networks H100 80GB (on-demand) | ₹3.64 (GPU ₹2.73, 10%) | ₹3.64 (GPU ₹2.73, 5%) | ₹3.64 (GPU ₹2.73, 4%) |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | ₹7.16 (GPU ₹6.25, 6%) | ₹7.16 (GPU ₹6.25, 3%) | ₹7.16 (GPU ₹6.25, 2%) |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | ₹1.87 (GPU ₹0.96, 32%) | ₹1.57 (GPU ₹0.66, 23%) | ₹1.40 (GPU ₹0.49, 18%) |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | ₹1.50 (GPU ₹0.59, 32%) | ₹1.32 (GPU ₹0.41, 23%) | ₹1.21 (GPU ₹0.30, 18%) |
+| RunPod Serverless L4 24GB (serverless) | ₹1.42 (GPU ₹0.51, 61%) | ₹1.28 (GPU ₹0.37, 42%) | ₹1.26 (GPU ₹0.34, 26%) |
+| Vast.ai RTX 4090 24GB (median) | ₹1.47 (GPU ₹0.56, 29%) | ₹1.33 (GPU ₹0.42, 20%) | ₹1.25 (GPU ₹0.33, 15%) |
 
 #### Calls-per-GPU sensitivity at 10,00,000 min/month, 1.5-min calls: total ₹/min
 
 | GPU offer | Low calls/GPU | Mid | High |
 |---|---|---|---|
-| E2E Networks L4 24GB | ₹0.84 (GPU ₹0.32, 69%) | ₹0.69 (GPU ₹0.16, 66%) | ₹0.63 (GPU ₹0.11, 59%) |
-| E2E Networks L40S 48GB | ₹0.81 (GPU ₹0.29, 63%) | ₹0.71 (GPU ₹0.19, 54%) | ₹0.65 (GPU ₹0.13, 48%) |
-| E2E Networks H100 80GB (on-demand) | ₹1.08 (GPU ₹0.56, 48%) | ₹0.90 (GPU ₹0.38, 40%) | ₹0.86 (GPU ₹0.34, 28%) |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | ₹1.93 (GPU ₹1.41, 27%) | ₹1.31 (GPU ₹0.78, 27%) | ₹1.15 (GPU ₹0.62, 21%) |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | ₹0.97 (GPU ₹0.44, 69%) | ₹0.75 (GPU ₹0.23, 66%) | ₹0.67 (GPU ₹0.15, 59%) |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | ₹0.79 (GPU ₹0.27, 69%) | ₹0.66 (GPU ₹0.14, 66%) | ₹0.61 (GPU ₹0.09, 59%) |
-| RunPod Serverless L4 24GB (serverless) | ₹0.90 (GPU ₹0.38, 82%) | ₹0.73 (GPU ₹0.20, 76%) | ₹0.65 (GPU ₹0.13, 68%) |
-| Vast.ai RTX 4090 24GB (median) | ₹0.77 (GPU ₹0.25, 67%) | ₹0.65 (GPU ₹0.13, 63%) | ₹0.61 (GPU ₹0.09, 58%) |
+| E2E Networks L4 24GB | ₹0.87 (GPU ₹0.32, 69%) | ₹0.71 (GPU ₹0.16, 66%) | ₹0.66 (GPU ₹0.11, 59%) |
+| E2E Networks L40S 48GB | ₹0.84 (GPU ₹0.29, 63%) | ₹0.74 (GPU ₹0.19, 54%) | ₹0.68 (GPU ₹0.13, 48%) |
+| E2E Networks H100 80GB (on-demand) | ₹1.11 (GPU ₹0.56, 48%) | ₹0.93 (GPU ₹0.38, 40%) | ₹0.89 (GPU ₹0.34, 28%) |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | ₹1.96 (GPU ₹1.41, 27%) | ₹1.33 (GPU ₹0.78, 27%) | ₹1.17 (GPU ₹0.62, 21%) |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | ₹0.99 (GPU ₹0.44, 69%) | ₹0.78 (GPU ₹0.23, 66%) | ₹0.70 (GPU ₹0.15, 59%) |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | ₹0.82 (GPU ₹0.27, 69%) | ₹0.69 (GPU ₹0.14, 66%) | ₹0.64 (GPU ₹0.09, 59%) |
+| RunPod Serverless L4 24GB (serverless) | ₹0.93 (GPU ₹0.38, 82%) | ₹0.75 (GPU ₹0.20, 76%) | ₹0.68 (GPU ₹0.13, 68%) |
+| Vast.ai RTX 4090 24GB (median) | ₹0.79 (GPU ₹0.25, 67%) | ₹0.68 (GPU ₹0.13, 63%) | ₹0.64 (GPU ₹0.09, 58%) |
 
 #### Platform volume needed to reach a fully loaded cost target (1.5-min calls)
 
 | GPU offer | ≤ ₹2.00/min (mid) | ≤ ₹2.00/min (low) | ≤ ₹1.20/min (mid) | ≤ ₹1.20/min (low) |
 |---|---|---|---|---|
-| E2E Networks L4 24GB | 50,000 | 66,000 | 1,30,000 | 2,00,000 |
-| E2E Networks L40S 48GB | 76,000 | 86,000 | 1,70,000 | 2,30,000 |
-| E2E Networks H100 80GB (on-demand) | 2,10,000 | 2,10,000 | 4,40,000 | 7,00,000 |
-| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 4,40,000 | 6,50,000 | 24,70,000 | > 50,00,000 |
-| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 67,000 | 86,000 | 1,80,000 | 3,30,000 |
-| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 47,000 | 57,000 | 1,20,000 | 1,70,000 |
-| RunPod Serverless L4 24GB (serverless) | 45,000 | 47,000 | 1,20,000 | 1,60,000 |
-| Vast.ai RTX 4090 24GB (median) | 49,000 | 58,000 | 1,20,000 | 1,60,000 |
+| E2E Networks L4 24GB | 51,000 | 67,000 | 1,40,000 | 2,20,000 |
+| E2E Networks L40S 48GB | 77,000 | 87,000 | 1,90,000 | 2,40,000 |
+| E2E Networks H100 80GB (on-demand) | 2,20,000 | 2,20,000 | 4,60,000 | 7,20,000 |
+| Yotta Shakti Cloud L40S 48GB (4-GPU cluster) | 4,50,000 | 7,70,000 | 36,90,000 | > 50,00,000 |
+| GCP asia-south1 L4 24GB (g2-standard-4) (on-demand) | 69,000 | 88,000 | 1,80,000 | 3,60,000 |
+| AWS ap-south-1 L4 24GB (g6.xlarge) (spot) | 48,000 | 60,000 | 1,20,000 | 1,80,000 |
+| RunPod Serverless L4 24GB (serverless) | 46,000 | 48,000 | 1,20,000 | 1,70,000 |
+| Vast.ai RTX 4090 24GB (median) | 50,000 | 59,000 | 1,30,000 | 1,70,000 |
 
 #### Cost per outcome at 1,00,000 min/month, E2E L4, mid calls/GPU
 
 | Outcome | Avg call | Success rate (est.) | Cost per call | Cost per outcome |
 |---|---|---|---|---|
-| Appointment booked (inbound) | 1.5 min | 60% | ₹2.04 | ₹3.41 |
-| Payment promised (outbound reminder) | 1.5 min | 30% | ₹2.04 | ₹6.81 |
-| Lead qualified (outbound) | 1.5 min | 10% | ₹2.04 | ₹20.44 |
-| Appointment booked (inbound) | 4.0 min | 60% | ₹5.29 | ₹8.82 |
-| Payment promised (outbound reminder) | 4.0 min | 30% | ₹5.29 | ₹17.65 |
-| Lead qualified (outbound) | 4.0 min | 10% | ₹5.29 | ₹52.94 |
+| Appointment booked (inbound) | 1.5 min | 60% | ₹2.08 | ₹3.47 |
+| Payment promised (outbound reminder) | 1.5 min | 30% | ₹2.08 | ₹6.94 |
+| Lead qualified (outbound) | 1.5 min | 10% | ₹2.08 | ₹20.82 |
+| Appointment booked (inbound) | 4.0 min | 60% | ₹5.39 | ₹8.99 |
+| Payment promised (outbound reminder) | 4.0 min | 30% | ₹5.39 | ₹17.98 |
+| Lead qualified (outbound) | 4.0 min | 10% | ₹5.39 | ₹53.94 |
 
 #### Draft price ladder and gross margin (E2E L4, Plivo)
 
 | Plan | Price ₹/min (all-in) | Min. commitment/month | 1,00,000 min, mid calls/GPU, 1.5-min calls | 1,00,000 min, low calls/GPU, 1.5-min calls | 10,00,000 min, mid calls/GPU, 1.5-min calls | 10,00,000 min, low calls/GPU, 1.5-min calls |
 |---|---|---|---|---|---|---|
-| _Fully loaded cost ₹/min_ |  |  | ₹1.36 | ₹1.57 | ₹0.69 | ₹0.84 |
-| Starter (pay as you go) | ₹3.00 | none | 53% | 46% | 75% | 70% |
-| Growth | ₹2.60 | ₹25,000 | 46% | 37% | 71% | 66% |
-| Scale | ₹2.25 | ₹1,50,000 | 37% | 28% | 67% | 61% |
-| Enterprise (committed, 2+ lakh min) | ₹1.90 | ₹4,00,000 | 26% | 15% | 62% | 54% |
+| _Fully loaded cost ₹/min_ |  |  | ₹1.39 | ₹1.60 | ₹0.71 | ₹0.87 |
+| Starter (pay as you go) | ₹3.00 | none | 52% | 45% | 74% | 69% |
+| Growth | ₹2.60 | ₹25,000 | 45% | 36% | 71% | 65% |
+| Scale | ₹2.25 | ₹1,50,000 | 36% | 27% | 66% | 60% |
+| Enterprise (committed, 2+ lakh min) | ₹1.90 | ₹4,00,000 | 25% | 14% | 60% | 52% |
 
 #### Competitor list prices
 
@@ -390,14 +397,14 @@ _USD/INR 92.76. Prices exclude GST. Calls per GPU are **estimated**._
 |---|---|---|---|---|
 | Sarvam Voice Agents (PAYG) | ₹3.50 | +Rs 0.40/min if using Sarvam telephony | quoted | 2026-12-14 |
 | Sarvam Voice Agents (Business) | ₹3.00 | Rs 1,99,999/month minimum | quoted | 2026-12-14 |
-| Bolna AI | ₹5.57 | telephony and platform fee extra | from master prompt, not re-verified | 2026-12 |
-| Ringg AI | ₹6.00 | per connected minute | from master prompt, not re-verified | 2026-12 |
+| Bolna AI (value) | ₹3.68 | standard tier Rs 5.52; enterprise 'as low as Rs 1.5/min' | quoted (via MIVA research thread, PR #3) | 2026-12-14 |
+| Ringg AI | ₹6.00 | billed per second, telephony included | quoted (via MIVA research thread, PR #3) | 2026-12-14 |
 
 <!-- END GENERATED TABLES -->
 
 ## Sources
 
-All read on 2026-12-14 unless stated otherwise.
+All read on 2026-12-14 unless stated otherwise. E2E spot prices were added on 2026-12-14 from the same page.
 
 - E2E Networks pricing (page generated 2026-12-10): https://www.e2enetworks.com/pricing
 - Yotta Shakti Cloud pricing: https://shakticloud.ai/pricing.html
@@ -411,4 +418,5 @@ All read on 2026-12-14 unless stated otherwise.
 - Edesy, SIP trunk providers in India for AI calling (December 2026): https://edesy.in/blog/sip-trunk-providers-india-ai-calling-2026
 - Exotel rates via CloudTalk (old third-party rate card, June 2026): https://www.cloudtalk.io/blog/exotel-pricing/
 - Twilio Elastic SIP Trunking, India (October 2026): https://www.twilio.com/en-us/sip-trunking/pricing/in
+- TRAI A2P termination charge and Bolna/Ringg prices: MIVA research thread, `research/REGULATORY_CHECKS.md` and `research/COMPETITOR_ANALYSIS.md` (PR #3)
 - USD/INR, Bank of England series: https://www.poundsterlinglive.com/data/currencies/usd-pairs/USDINR-exchange-rate/history/2026

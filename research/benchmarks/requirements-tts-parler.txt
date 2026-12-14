@@ -1,0 +1,5 @@
+# Indic Parler-TTS. Parler pins transformers==4.46.1 (and protobuf<5), so install it last
+# or in its own runtime.
+git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68
+transformers==4.46.1
+soundfile==0.14.0

@@ -2,7 +2,7 @@
 
 Engines:
   parler - ai4bharat/indic-parler-tts (Apache-2.0)
-  kokoro - hexgrad/Kokoro-82M Hindi voices (Apache-2.0; needs Python <= 3.12 and espeak-ng)
+  kokoro - Kokoro-82M Hindi voices via kokoro-onnx (Apache-2.0 weights, MIT runtime)
 
 Each sentence is saved as a full-band WAV and an 8 kHz telephone version so listeners
 can judge what a caller would actually hear.
@@ -58,21 +58,52 @@ class Parler:
         return g.cpu().numpy().squeeze().astype(np.float32)
 
 
-class Kokoro:
-    def __init__(self, voice: str = "hf_alpha"):
-        from kokoro import KPipeline
+KOKORO_FILES = {  # kokoro-onnx release "model-files-v1.1" (Kokoro-82M v1.0 weights, Apache-2.0)
+    "kokoro-v1.0.onnx": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
+    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+}
+KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/"
 
-        self.pipe = KPipeline(lang_code="h", repo_id="hexgrad/Kokoro-82M")
+
+def _fetch_kokoro_files(cache: Path) -> dict[str, Path]:
+    """Download the pinned Kokoro ONNX files once and verify their SHA-256."""
+    import hashlib
+    import urllib.request
+
+    cache.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for name, sha in KOKORO_FILES.items():
+        path = cache / name
+        if not path.exists():
+            print(f"downloading {name} ...")
+            urllib.request.urlretrieve(KOKORO_URL + name, path.with_suffix(".part"))
+            path.with_suffix(".part").rename(path)
+        h = hashlib.sha256(path.read_bytes()).hexdigest()
+        if h != sha:
+            path.unlink()
+            raise RuntimeError(f"{name}: checksum mismatch ({h}); deleted, please retry")
+        out[name] = path
+    return out
+
+
+class Kokoro:
+    """Kokoro-82M via kokoro-onnx (works on Python 3.10-3.13; bundles espeak-ng for Hindi)."""
+
+    def __init__(self, voice: str = "hf_alpha", cache: Path | None = None):
+        import onnxruntime as ort
+        from kokoro_onnx import Kokoro as _K
+
+        files = _fetch_kokoro_files(cache or Path.home() / ".cache" / "miva" / "kokoro")
+        providers = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
+        sess = ort.InferenceSession(str(files["kokoro-v1.0.onnx"]), providers=providers)
+        self.providers = sess.get_providers()
+        self.k = _K.from_session(sess, str(files["voices-v1.0.bin"]))
         self.voice, self.sr = voice, 24000
-        self.first_chunk_s = None
 
     def __call__(self, text: str) -> np.ndarray:
-        parts, t0, self.first_chunk_s = [], time.perf_counter(), None
-        for _, _, audio in self.pipe(text, voice=self.voice):
-            if self.first_chunk_s is None:
-                self.first_chunk_s = time.perf_counter() - t0
-            parts.append(np.asarray(audio, dtype=np.float32))
-        return np.concatenate(parts) if parts else np.zeros(1, dtype=np.float32)
+        audio, sr = self.k.create(text, voice=self.voice, speed=1.0, lang="hi")
+        self.sr = sr
+        return np.asarray(audio, dtype=np.float32)
 
 
 def main(argv=None):
@@ -99,10 +130,9 @@ def main(argv=None):
         dur = len(wav) / eng.sr
         sf.write(out / f"{i:02d}.wav", wav, eng.sr)
         sf.write(out / f"{i:02d}_phone8k.wav", to_telephone(wav, eng.sr, 8000), 8000)
-        first = getattr(eng, "first_chunk_s", None)
         rows.append({"i": i, "text": text, "synth_s": round(dt, 3), "audio_s": round(dur, 2),
                      "rtf": round(dt / max(dur, 1e-9), 3),
-                     "first_audio_s": round(first, 3) if first is not None else round(dt, 3)})
+                     "first_audio_s": round(dt, 3)})
         print(f"{i:02d} rtf={rows[-1]['rtf']:.2f} first_audio={rows[-1]['first_audio_s']:.2f}s  {text[:40]}")
 
     fa = sorted(r["first_audio_s"] for r in rows)
@@ -112,9 +142,10 @@ def main(argv=None):
         "rtf_mean": round(sum(r["rtf"] for r in rows) / len(rows), 3),
         "first_audio_p50_s": fa[len(fa) // 2],
         "first_audio_p95_s": fa[min(len(fa) - 1, int(0.95 * len(fa)))],
-        "note": ("first_audio = whole-sentence synthesis time for non-streaming engines (parler); "
-                 "kokoro reports its first chunk. One sentence at a time; not production concurrency."),
-        "env": env_info.collect(("kokoro", "parler_tts")),
+        "note": ("first_audio = whole-sentence synthesis time (no streaming in this test). "
+                 "One sentence at a time; not production concurrency."),
+        "providers": getattr(eng, "providers", None),
+        "env": env_info.collect(("kokoro-onnx", "parler_tts")),
     }
     with open(out / "sentences.jsonl", "w", encoding="utf-8") as f:
         for r in rows:

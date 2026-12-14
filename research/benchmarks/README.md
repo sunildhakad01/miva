@@ -52,7 +52,14 @@ tests/                     CPU unit tests: python -m pytest -q tests
 ## Supply-chain notes
 
 - Model revisions that execute remote code are pinned (`INDICCONFORMER_REV`, `PARLER_REV`).
-- Parler-TTS is installed from a pinned git commit; other packages are pinned in `requirements-*.txt`.
-- Notebooks do not reinstall `torch`, so they keep the platform's CUDA-matched build.
-- Not yet verified on a GPU: the harness was unit-tested on CPU only (2026-12-14). The first
-  Colab run is also the harness's first real test; expect small fixes.
+- Parler-TTS is installed from a pinned git commit; other packages are pinned in `requirements-*.txt`
+  and checked to have Python 3.13 wheels (Colab moved to 3.13).
+- Kokoro runs through `kokoro-onnx`; its model files come from that project's GitHub release and
+  are SHA-256 checked before use.
+- Notebooks never reinstall `torch`: every install uses a constraint file of the notebook's own
+  torch/torchaudio versions.
+- Verification so far (2026-12-14): CPU unit tests pass, and Kokoro Hindi synthesis ran end to end
+  on a 4-core cloud CPU (18 sentences, real-time factor ≈ 0.36, CPU only, not representative of
+  production). STT and LLM paths have not yet run with real models; the first Colab run of
+  notebook 01 failed on an `onnxruntime-gpu` pin with no Python 3.13 wheel, now fixed.
+- Regenerate notebooks with `python notebooks/make_notebooks.py` instead of editing the JSON.

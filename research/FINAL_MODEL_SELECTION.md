@@ -15,11 +15,18 @@ Date: 2026-12-14.
 | Telephony gateway | Decide after carrier quotes: LiveKit SIP / jambonz / FreeSWITCH (all pass licence) | — | Must support tenant-owned CLIs and BYO SIP trunks (TRAI 1601, A2P declaration). |
 | VAD | **Silero VAD** (MIT) | — | Standard, CPU-cheap. |
 | Turn detection | **Smart Turn v3** (BSD-2) | VAD + silence timeout | Avoids LiveKit-only turn-detector licence. Hindi accuracy to be measured. |
-| STT | **IndicConformer-600M multilingual** (MIT) | Whisper large-v3-turbo via faster-whisper (MIT) | Purpose-built for Indian languages; Whisper as English-heavy and robustness baseline. |
+| STT | **IndicConformer-600M multilingual** (MIT) | Whisper large-v3-turbo (MIT) | Laptop test on 200 IndicVoices Hindi clips: WER 12.8% clean / 13.2% phone vs 47.5% / 49.3% for Whisper (same-source caveat: both from AI4Bharat). Hinglish still to test on our own recordings. |
 | LLM | **Qwen3.5 small / Gemma 4 small** (Apache-2.0) — pick by benchmark | Sarvam-30B (Apache-2.0, MoE ~2.4B active) | Workflow code handles transactions, so a small model should suffice. Sarvam-30B is the Indic-quality bet if small models fail Hindi/Hinglish gates. |
-| TTS | **Indic Parler-TTS** (Apache-2.0) | Kokoro-82M (Apache-2.0) as cost floor | Only shortlisted Indic TTS that is licence-clean today. Orpheus/Veena-class models revisited once licences clear. |
+| TTS | **Kokoro-82M, voice `hf_alpha`** (Apache-2.0) | Indic Parler-TTS (Apache-2.0) | Owner's listening preference (14 Dec 2026, laptop samples; one listener, not a formal MOS). Also far faster: ~0.7 s per sentence on a laptop GPU vs 8.7–9.5 s for Parler (single request, not production). Orpheus/Veena-class models revisited once licences clear. |
 | LLM serving | **vLLM** | SGLang | Prefix caching for per-tenant system prompts. |
 | STT/TTS serving | Python workers → Triton if batching pays | ONNX Runtime on CPU off-peak | |
+
+## Evidence so far
+
+- Laptop RTX 4050 results, single request: `research/benchmarks/results-2026-12-15-laptop-rtx4050/RESULTS.md`.
+- LLM: Qwen3-4B (12/21) and Qwen3.5-4B (11/21) tool-calling turns passed at 4-bit; not good enough
+  to book yet. The LLM pick stays open (larger models, Gemma 4, Sarvam-30B, prompt/workflow changes).
+- TTS voice: owner preferred Kokoro `hf_alpha` after listening (informal; a multi-listener test is still needed).
 
 ## Excluded on licence
 

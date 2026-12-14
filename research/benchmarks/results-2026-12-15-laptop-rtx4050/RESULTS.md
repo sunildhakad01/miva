@@ -50,7 +50,8 @@ WER = share of words wrong, lower is better. "Phone" = simulated 8 kHz mu-law li
 | Indic Parler-TTS Rohit | GPU (fp32) | 8.70 s | 14.85 s | 1.41 |
 
 - Parler is slower than real time on this laptop. Kokoro CPU timings were taken while a large download was running.
-- **Voice quality has not been judged.** That needs a person to listen.
+- **Voice quality:** after listening, the owner preferred Kokoro `hf_alpha` (14 Dec 2026). One listener's
+  preference, not a formal MOS or pairwise test.
 
 ## Kit fixes made during this run
 

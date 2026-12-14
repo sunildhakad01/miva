@@ -1,0 +1,5 @@
+# TTS benchmark extras. Parler-TTS pins transformers==4.46.1, so run TTS in its own runtime.
+git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68
+transformers==4.46.1
+kokoro==0.9.4             # needs Python <= 3.12; also: apt-get install espeak-ng
+soundfile==0.14.0

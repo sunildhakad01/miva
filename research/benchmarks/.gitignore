@@ -1,0 +1,7 @@
+results/
+.venv/
+my_clips/
+*.wav
+*.zip
+__pycache__/
+.pytest_cache/

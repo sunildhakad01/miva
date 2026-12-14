@@ -1,0 +1,7 @@
+# STT benchmark extras. Use on top of Colab/Kaggle's preinstalled torch, transformers, datasets, scipy.
+# Do not reinstall torch: it must match the notebook's CUDA build.
+faster-whisper==1.2.1
+onnxruntime-gpu==1.20.1   # version given on the IndicConformer model card
+onnx==1.20.1
+soundfile==0.14.0
+torchaudio                # use the build that matches preinstalled torch

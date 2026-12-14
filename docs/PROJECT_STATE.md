@@ -9,10 +9,10 @@ _Last updated: 2026-12-14 (P0 setup)._ Update after every milestone; see
 
 | Gate item | Status |
 |---|---|
-| Repository skeleton (Section 12 layout, root docs, tooling) | Done on branch, not yet merged |
+| Repository skeleton (Section 12 layout, root docs, tooling) | Done in PR #1, awaiting merge |
 | State files in `docs/` | Done |
 | Reviewed playbooks in `.agents/skills/` | Done |
-| CI skeleton | Passes locally (`make check`, 22 tests). **Not yet run on GitHub**: push is blocked, see B0 |
+| CI skeleton | Green on GitHub for PR #1 (both jobs), and locally (`make check`, 22 tests) |
 
 ## What exists
 
@@ -44,7 +44,7 @@ master prompt (Sections 2 and 9) are targets, not results.
 
 | # | Blocker | What it blocks | Needed from owner |
 |---|---|---|---|
-| B0 | **GitHub push access.** Push to the repo returns 403: the Claude GitHub App is not installed on `sunildhakad01/miva`. | Pushing this branch, opening the PR, running CI on GitHub | Connect GitHub at claude.ai/connect-github and install the Claude GitHub App on the repo |
+| B0 | ~~GitHub push access~~ **Resolved 2026-12-14**: the owner installed the Claude GitHub App. | — | — |
 | B1 | **GPU spend.** No GPU in the build environment. | P1 benchmarks on real hardware, P2 latency gate, P6 calls-per-GPU | Authorise a provider and a budget (e.g. hourly cap and monthly ceiling). Provider choice comes from the cost model in `research/UNIT_ECONOMICS.md`. |
 | B2 | **Telephony account.** No Indian SIP/CPaaS account or numbers. | P4 real phone calls, telephony cost quotes | Authorise opening an account and renting test numbers; provider chosen by research |
 | B3 | **MediVault API access.** No API docs or credentials. | Real backend integration in `integrations/medivault/` | API documentation, a sandbox base URL and credentials. Until then the healthcare pack uses a clearly labelled mock backend. |
@@ -55,7 +55,6 @@ Nothing that costs money has been provisioned.
 
 ## Known failures and gaps
 
-- CI has not run on GitHub yet (B0).
 - Container images in `docker-compose.yml` are pinned by major version, not digest.
 - No secret scanner (e.g. gitleaks) in CI yet; the hygiene script only catches private-key blocks.
 

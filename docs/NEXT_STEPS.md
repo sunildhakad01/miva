@@ -5,8 +5,7 @@ blockers table of `docs/PROJECT_STATE.md`.
 
 ## Now
 
-1. **(blocked B0)** Push the P0 branch, open the PR and confirm CI is green on GitHub. This closes
-   the P0 exit gate.
+1. Merge PR #1 (CI is green). This closes the P0 exit gate.
 2. P1 desk research in parallel threads: licence audit, model shortlist, competitor analysis
    (`research/`), and cost model v1 (`research/UNIT_ECONOMICS.md`, `scripts/cost_model/`).
 

@@ -23,6 +23,7 @@ import numpy as np
 
 from . import env_info
 from .audio import to_telephone
+from .stt_eval import _preload_cuda_libs
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 PARLER_ID = "ai4bharat/indic-parler-tts"
@@ -93,6 +94,7 @@ class Kokoro:
         import onnxruntime as ort
         from kokoro_onnx import Kokoro as _K
 
+        _preload_cuda_libs()  # without this, onnxruntime-gpu misses torch's CUDA/cuDNN DLLs and uses the CPU
         files = _fetch_kokoro_files(cache or Path.home() / ".cache" / "miva" / "kokoro")
         providers = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
         sess = ort.InferenceSession(str(files["kokoro-v1.0.onnx"]), providers=providers)

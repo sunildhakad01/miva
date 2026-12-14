@@ -1,0 +1,24 @@
+{
+  "label": "kokoro-hm_omega",
+  "sentences": 18,
+  "rtf_mean": 0.81,
+  "first_audio_p50_s": 5.349,
+  "first_audio_p95_s": 7.986,
+  "note": "first_audio = whole-sentence synthesis time (no streaming in this test). One sentence at a time; not production concurrency.",
+  "providers": [
+    "CPUExecutionProvider"
+  ],
+  "env": {
+    "utc_time": "2026-12-14T18:24:41+00:00",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "git_sha": "58219e57a1a7c9f530aff215ed359ca80700df54",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.27.1",
+    "onnxruntime-gpu": "1.24.1",
+    "kokoro-onnx": "0.6.1"
+  },
+  "hardware_note": "Laptop RTX 4050 (6 GB). Not production L4 numbers."
+}

@@ -1,0 +1,25 @@
+{
+  "json_ok": 0.9523809523809523,
+  "tool_ok": 0.5238095238095238,
+  "args_ok": 0.5238095238095238,
+  "say_ok": 0.9523809523809523,
+  "pass": 0.5238095238095238,
+  "scenarios": 21,
+  "false_confirmations": 0,
+  "label": "laptop-rtx4050_Qwen3.5-4B_Q4_K_M",
+  "ttft_p50_s": 0.147,
+  "ttft_p95_s": 0.248,
+  "note": "Single request at a time on this GPU. Accuracy is meaningful; latency is NOT production concurrency.",
+  "env": {
+    "utc_time": "2026-12-14T18:26:29+00:00",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "git_sha": "58219e57a1a7c9f530aff215ed359ca80700df54",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.27.1",
+    "onnxruntime-gpu": "1.24.1"
+  },
+  "hardware_note": "Laptop RTX 4050 (6 GB). Not production L4 numbers."
+}

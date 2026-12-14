@@ -3,3 +3,4 @@
 git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68
 transformers==4.46.1
 soundfile==0.14.0
+sentencepiece==0.2.0      # newer releases need protobuf>=5, which Parler's protobuf<5 pin rules out

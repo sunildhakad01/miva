@@ -1,0 +1,21 @@
+{
+  "label": "parler-Divya",
+  "sentences": 18,
+  "rtf_mean": 1.369,
+  "first_audio_p50_s": 9.53,
+  "first_audio_p95_s": 14.604,
+  "note": "first_audio = whole-sentence synthesis time (no streaming in this test). One sentence at a time; not production concurrency.",
+  "providers": null,
+  "env": {
+    "utc_time": "2026-12-14T19:47:20+00:00",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "git_sha": "58219e57a1a7c9f530aff215ed359ca80700df54",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0,
+    "torch": "2.14.1+cu126",
+    "transformers": "4.46.1",
+    "parler_tts": "0.2.2"
+  },
+  "hardware_note": "Laptop RTX 4050 (6 GB). Not production L4 numbers."
+}

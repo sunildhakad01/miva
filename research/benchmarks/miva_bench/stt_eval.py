@@ -153,7 +153,8 @@ class WhisperHF:
     that newer Colab images may not have.
     """
 
-    def __init__(self, model_id: str = "openai/whisper-large-v3-turbo", language: str = "hindi"):
+    def __init__(self, model_id: str = "openai/whisper-large-v3-turbo", language: str = "hindi",
+                 fallback: bool = False):
         import torch
         from transformers import pipeline
 
@@ -164,10 +165,18 @@ class WhisperHF:
         except TypeError:  # older transformers
             self.pipe = pipeline("automatic-speech-recognition", model=model_id, torch_dtype=dtype, device=0 if cuda else -1)
         self.kw = {"language": language, "task": "transcribe"}
+        self.call_kw = {"chunk_length_s": 30}
+        if fallback:
+            # OpenAI's standard decoding: retry at a higher temperature when the output is repetitive or
+            # unlikely. Plain greedy decoding can loop ("kar do kar do ...") on very short clips.
+            # These checks only run without chunk_length_s; timestamps are needed for clips over 30 s.
+            self.call_kw = {"return_timestamps": True}
+            self.kw.update(temperature=(0.0, 0.2, 0.4, 0.6, 0.8, 1.0), compression_ratio_threshold=1.35,
+                           logprob_threshold=-1.0, no_speech_threshold=0.6, condition_on_prev_tokens=False)
         self.providers = ["torch-cuda" if cuda else "torch-cpu"]
 
     def __call__(self, audio16k: np.ndarray) -> str:
-        out = self.pipe({"raw": audio16k, "sampling_rate": 16000}, chunk_length_s=30, generate_kwargs=self.kw)
+        out = self.pipe({"raw": audio16k, "sampling_rate": 16000}, generate_kwargs=dict(self.kw), **self.call_kw)
         return out["text"].strip()
 
 
@@ -192,6 +201,8 @@ def main(argv=None):
                     help="whisper = faster-whisper (CTranslate2); whisper-hf = transformers on torch")
     ap.add_argument("--decoder", choices=["ctc", "rnnt"], default="ctc")
     ap.add_argument("--whisper-size", default="large-v3-turbo")
+    ap.add_argument("--whisper-fallback", action="store_true",
+                    help="whisper-hf only: standard temperature-fallback decoding (guards against repeat loops)")
     ap.add_argument("--source", choices=["indicvoices", "folder"], default="indicvoices")
     ap.add_argument("--folder", help="with --source folder: directory of wav+txt pairs")
     ap.add_argument("--n", type=int, default=200)
@@ -202,13 +213,18 @@ def main(argv=None):
     if a.engine == "indicconformer":
         eng, label = IndicConformer(a.decoder), f"indicconformer-{a.decoder}"
     elif a.engine == "whisper-hf":
-        eng, label = WhisperHF(f"openai/whisper-{a.whisper_size}"), f"whisper-hf-{a.whisper_size}"
+        eng = WhisperHF(f"openai/whisper-{a.whisper_size}", fallback=a.whisper_fallback)
+        label = f"whisper-hf-{a.whisper_size}" + ("-fallback" if a.whisper_fallback else "")
     else:
         eng, label = Whisper(a.whisper_size), f"whisper-{a.whisper_size}"
     label += f"_{a.source}"
     src = iter_indicvoices(a.n) if a.source == "indicvoices" else iter_folder(a.folder, a.n)
     conds = ["clean", "telephone"] if a.telephone else ["clean"]
 
+    if a.engine == "whisper-hf" and a.whisper_fallback:
+        import torch
+
+        torch.manual_seed(0)  # fallback retries sample, so fix the seed
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rows, counts = [], {c: [] for c in conds}

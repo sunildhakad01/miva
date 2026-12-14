@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Model weights and checkpoints (store in object storage, never Git)
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf
+*.ggml
+checkpoints/
+model_cache/
+hf_cache/
+
+# Audio and call recordings
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.opus
+*.m4a
+recordings/
+
+# Data
+data/raw/
+data/private/
+*.sqlite
+*.sqlite3
+*.parquet
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local agent settings
+.claude/settings.local.json

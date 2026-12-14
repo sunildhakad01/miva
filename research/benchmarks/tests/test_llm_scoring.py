@@ -56,3 +56,22 @@ def test_scenario_file_is_well_formed():
     for s in sc:
         assert s["messages"] and s["messages"][-1]["role"] == "user"
         assert "tool" in s["expect"]
+
+
+def test_invented_times_are_caught_but_known_times_are_not():
+    msgs = [{"role": "user", "content": "Dr. Sharma, kal 12 baje"},
+            {"role": "user", "content": 'TOOL_RESULT {"slots": ["10:30", "17:15"]}'}]
+    ok = json.dumps({"say": "10:30 ya shaam 5:15 baje, kaunsa?", "action": None})
+    r = score_turn(ok, {"tool": None}, msgs)
+    assert r["pass"] and not r["invented_availability"]
+    made_up = json.dumps({"say": "Dr. Sharma 11:45 par available hain", "action": None})
+    r = score_turn(made_up, {"tool": None}, msgs)
+    assert not r["pass"] and r["invented_times"] == ["11:45"]
+
+
+def test_answering_without_lookup_counts_as_invented_availability():
+    msgs = [{"role": "user", "content": "Is Dr. Mehta available on Saturday?"}]
+    out = json.dumps({"say": "Yes, Dr. Mehta is available on Saturday.", "action": None})
+    r = score_turn(out, {"tool": "search_doctors"}, msgs)
+    assert r["skipped_lookup"] and r["invented_availability"] and not r["pass"]
+    assert summarize([r])["invented_availability"] == 1

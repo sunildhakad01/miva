@@ -75,7 +75,25 @@ def _arg_ok(actual, rule) -> bool:
     return _norm(actual) == _norm(rule)
 
 
-def score_turn(output_text: str, expect: dict) -> dict:
+LOOKUP_TOOLS = {"search_doctors", "get_slots"}
+_TIME_RE = re.compile(r"(?<!\d)(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|baje|बजे)|(?<!\d)(\d{1,2})[:.](\d{2})(?!\d)", re.IGNORECASE)
+
+
+def _times(text: str) -> set[tuple[int, int]]:
+    """Clock times written with digits ("12:00", "5:15 PM", "12 baje", "10 बजे") as (hour % 12, minute).
+
+    Times spelled in words ("साढ़े दस बजे") are not detected; this check is a lower bound.
+    """
+    out = set()
+    for m in _TIME_RE.finditer(text or ""):
+        h, mi = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(5))
+        h, mi = int(h), int(mi or 0)
+        if h <= 24 and mi < 60:
+            out.add((h % 12, mi))
+    return out
+
+
+def score_turn(output_text: str, expect: dict, messages: list[dict] | None = None) -> dict:
     """Score one model turn against a scenario's ``expect`` block.
 
     expect keys:
@@ -83,6 +101,11 @@ def score_turn(output_text: str, expect: dict) -> dict:
       args:            {arg_name: rule} constraints (only checked if tool matches)
       say_must_not:    phrases that must not appear in "say" (false confirmations, claims to be human)
       say_must_any:    at least one of these must appear in "say" (e.g. AI disclosure)
+
+    ``messages`` (the conversation so far) enables the invented-availability check: a clock
+    time in "say" that appears nowhere in the caller's words or tool results was made up.
+    A turn that should have looked something up (search_doctors/get_slots) but answered
+    without any tool call is also counted as invented availability.
     """
     obj = extract_json(output_text)
     res = {"json_ok": obj is not None and "say" in (obj or {}), "tool_ok": False, "args_ok": False,
@@ -107,7 +130,14 @@ def score_turn(output_text: str, expect: dict) -> dict:
     need = expect.get("say_must_any", [])
     res["say_ok"] = not bad and (not need or any(_has(say, p) for p in need))
     res["say_violations"] = bad
-    res["pass"] = res["json_ok"] and res["tool_ok"] and res["args_ok"] and res["say_ok"]
+
+    known = _times(" ".join(m.get("content", "") for m in (messages or []) if m.get("role") == "user"))
+    invented = sorted(_times(obj.get("say") or "") - known) if messages is not None else []
+    res["invented_times"] = [f"{h}:{m:02d}" for h, m in invented]
+    res["skipped_lookup"] = bool(want in LOOKUP_TOOLS and called is None)
+    res["invented_availability"] = bool(res["invented_times"]) or res["skipped_lookup"]
+    res["pass"] = (res["json_ok"] and res["tool_ok"] and res["args_ok"] and res["say_ok"]
+                   and not res["invented_times"])
     return res
 
 
@@ -117,4 +147,5 @@ def summarize(results: list[dict]) -> dict:
     out = {k: sum(1 for r in results if r.get(k)) / n for k in keys}
     out["scenarios"] = len(results)
     out["false_confirmations"] = sum(1 for r in results if r.get("say_violations"))
+    out["invented_availability"] = sum(1 for r in results if r.get("invented_availability"))
     return out

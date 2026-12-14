@@ -100,9 +100,9 @@ like *Failed to load libcublasLt.so.12* just mean it fell back to the CPU; the r
 The printed "providers" line says which one was used."""),
         code("!python -m miva_bench.stt_eval --engine indicconformer --decoder ctc --n 200 --telephone --out results/stt"),
         md("## Whisper large-v3-turbo (OpenAI, MIT)\nRuns through transformers on Colab's own PyTorch GPU build."),
-        code("!python -m miva_bench.stt_eval --engine whisper-hf --n 200 --telephone --out results/stt"),
+        code("!python -m miva_bench.stt_eval --engine whisper-hf --whisper-fallback --n 200 --telephone --out results/stt"),
         md("## Optional: your own Hinglish recordings\nUpload a folder `my_clips/` with `name.wav` + `name.txt` (what was said) pairs, recorded with consent. No patient data."),
-        code("# !python -m miva_bench.stt_eval --engine indicconformer --source folder --folder my_clips --telephone --out results/stt\n# !python -m miva_bench.stt_eval --engine whisper-hf --source folder --folder my_clips --telephone --out results/stt"),
+        code("# !python -m miva_bench.stt_eval --engine indicconformer --source folder --folder my_clips --telephone --out results/stt\n# !python -m miva_bench.stt_eval --engine whisper-hf --whisper-fallback --source folder --folder my_clips --telephone --out results/stt"),
         code(SAVE("stt")),
     ],
     "02_llm_toolcalling.ipynb": [

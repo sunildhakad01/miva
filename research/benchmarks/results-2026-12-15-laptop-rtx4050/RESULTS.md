@@ -56,6 +56,10 @@ WER = share of words wrong, lower is better. "Phone" = simulated 8 kHz mu-law li
 
 1. `tts_eval.py`: Kokoro silently used the CPU with onnxruntime-gpu on Windows; CUDA libraries are now preloaded.
 2. `requirements-tts-parler.txt`: pinned `sentencepiece==0.2.0` (newer releases need protobuf 5+, Parler needs below 5).
-3. `stt_eval.py`: new `--whisper-fallback` option. Notebook 01 still uses the greedy setting.
+3. `stt_eval.py`: new `--whisper-fallback` option. Notebook 01 now uses it too (changed after this run).
+4. After this run, `llm_scoring.py` gained an `invented_availability` count: a turn that should have looked up
+   a doctor or slots but answered without a tool call, or a clock time in the reply that appears in neither
+   the caller's words nor any tool result. It also fails the turn. The LLM numbers above predate this check;
+   re-run to get the count.
 
 The `git_sha` in the JSON files is the commit before these fixes. Transcripts and audio are not committed.

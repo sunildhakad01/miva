@@ -118,7 +118,7 @@ def run(backend, scenarios: list[dict], out_dir: Path, label: str) -> dict:
     for sc in scenarios:
         msgs = [{"role": "system", "content": SYSTEM_PROMPT}] + sc["messages"]
         text, ttft, total, ntok = backend.generate(msgs)
-        r = score_turn(text, sc["expect"])
+        r = score_turn(text, sc["expect"], sc["messages"])
         r.update(id=sc["id"], lang=sc["lang"], ttft_s=round(ttft, 3), total_s=round(total, 3), out_tokens=ntok, raw=text)
         rows.append(r)
         print(f"{'PASS' if r['pass'] else 'FAIL'}  {sc['id']:<32} ttft={ttft:.2f}s  tool={r['called_tool']}")

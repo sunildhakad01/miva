@@ -60,6 +60,11 @@ tests/                     CPU unit tests: python -m pytest -q tests
   torch/torchaudio versions.
 - Verification so far (2026-12-14): CPU unit tests pass, and Kokoro Hindi synthesis ran end to end
   on a 4-core cloud CPU (18 sentences, real-time factor ≈ 0.36, CPU only, not representative of
-  production). STT and LLM paths have not yet run with real models; the first Colab run of
-  notebook 01 failed on an `onnxruntime-gpu` pin with no Python 3.13 wheel, now fixed.
+  production). STT and LLM paths have not yet run with real models.
+- Colab fixes so far: (1) `onnxruntime-gpu` pin had no Python 3.13 wheel; (2) onnxruntime 1.24
+  rejects IndicConformer's external-data files when loaded through Hugging Face cache symlinks
+  ("escapes model directory"; reproduced in `tests/test_stt_loading.py`), so the model is now
+  downloaded as real files; (3) Colab's CUDA no longer matches onnxruntime's CUDA 12 build, so
+  IndicConformer may run on CPU there (the summary's `providers` field says which), and Whisper
+  runs through transformers on Colab's own PyTorch instead of CTranslate2.
 - Regenerate notebooks with `python notebooks/make_notebooks.py` instead of editing the JSON.

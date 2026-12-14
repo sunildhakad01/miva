@@ -11,7 +11,7 @@ in-memory backend, so no real bookings or patient data are involved.
 
 | Stage | Model | Approx. GPU memory |
 |---|---|---|
-| Speech-to-text | Whisper large-v3-turbo, int8 (or IndicConformer) | ~1–1.5 GB |
+| Speech-to-text | Whisper large-v3-turbo via transformers, fp16 (or IndicConformer on CPU) | ~1.6 GB |
 | LLM | Qwen3-4B, 4-bit GGUF, in llama.cpp server | ~3 GB |
 | Text-to-speech | Kokoro-82M Hindi voice on CPU via kokoro-onnx (or Indic Parler-TTS on GPU) | 0 GB (Parler ~2 GB) |
 
@@ -63,7 +63,7 @@ text-to-speech each took. Close with Ctrl+C.
 Options:
 
 - `--stt indicconformer` to use AI4Bharat's Indian-language model (first accept its terms on
-  huggingface.co and run `hf auth login`; also `pip install onnx==1.23.2 transformers`).
+  huggingface.co and run `hf auth login`; also `pip install onnx==1.23.2`).
   It runs on the CPU build of onnxruntime that Kokoro installs; that is fine for one test call.
 - `--tts parler` to use Indic Parler-TTS (needs `pip install transformers==4.46.1 "git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68"`; slower, ~2 GB more VRAM).
 

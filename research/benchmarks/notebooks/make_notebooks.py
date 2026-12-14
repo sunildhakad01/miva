@@ -90,15 +90,19 @@ These are accuracy checks. Speed numbers from a T4 are **not** the production ca
         code('''!pip install -q -c /tmp/keep-torch.txt -r requirements-stt.txt
 # Check the install worked before the long runs start
 import importlib
-for m in ("faster_whisper", "onnxruntime", "soundfile"):
+for m in ("onnxruntime", "soundfile", "huggingface_hub"):
     importlib.import_module(m)
 import onnxruntime; print("OK. onnxruntime providers:", onnxruntime.get_available_providers())'''),
-        md("## IndicConformer (AI4Bharat, MIT)\nThis model runs code from its Hugging Face repo, pinned to a reviewed revision."),
+        md("""## IndicConformer (AI4Bharat, MIT)
+This model runs code from its Hugging Face repo, pinned to a fixed revision. It runs on the GPU if
+Colab's CUDA libraries match onnxruntime, otherwise on the CPU (slower, same accuracy). Red lines
+like *Failed to load libcublasLt.so.12* just mean it fell back to the CPU; the run continues.
+The printed "providers" line says which one was used."""),
         code("!python -m miva_bench.stt_eval --engine indicconformer --decoder ctc --n 200 --telephone --out results/stt"),
-        md("## Whisper large-v3-turbo (OpenAI, MIT)"),
-        code("!python -m miva_bench.stt_eval --engine whisper --n 200 --telephone --out results/stt"),
+        md("## Whisper large-v3-turbo (OpenAI, MIT)\nRuns through transformers on Colab's own PyTorch GPU build."),
+        code("!python -m miva_bench.stt_eval --engine whisper-hf --n 200 --telephone --out results/stt"),
         md("## Optional: your own Hinglish recordings\nUpload a folder `my_clips/` with `name.wav` + `name.txt` (what was said) pairs, recorded with consent. No patient data."),
-        code("# !python -m miva_bench.stt_eval --engine indicconformer --source folder --folder my_clips --telephone --out results/stt\n# !python -m miva_bench.stt_eval --engine whisper --source folder --folder my_clips --telephone --out results/stt"),
+        code("# !python -m miva_bench.stt_eval --engine indicconformer --source folder --folder my_clips --telephone --out results/stt\n# !python -m miva_bench.stt_eval --engine whisper-hf --source folder --folder my_clips --telephone --out results/stt"),
         code(SAVE("stt")),
     ],
     "02_llm_toolcalling.ipynb": [

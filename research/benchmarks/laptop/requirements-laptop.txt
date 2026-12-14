@@ -1,5 +1,6 @@
 # Laptop voice loop (Windows or Linux, NVIDIA GPU). Install torch first from pytorch.org for your CUDA.
-faster-whisper==1.2.1
+transformers>=4.51       # Whisper speech-to-text on your PyTorch
+huggingface-hub
 kokoro-onnx==0.6.1       # Kokoro-82M runtime; Python 3.10-3.13, bundles espeak-ng
 soundfile==0.14.0
 sounddevice==0.5.6

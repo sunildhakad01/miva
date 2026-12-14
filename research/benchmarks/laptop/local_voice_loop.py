@@ -53,8 +53,8 @@ def make_stt(name: str):
 
     if name == "indicconformer":
         return stt_eval.IndicConformer("ctc")
-    # int8 on a 6 GB laptop GPU leaves room for the LLM
-    return stt_eval.Whisper("large-v3-turbo", gpu_compute_type="int8_float16")
+    # Whisper via transformers on your installed (CUDA-matched) PyTorch; ~1.6 GB VRAM in fp16.
+    return stt_eval.WhisperHF("openai/whisper-large-v3-turbo")
 
 
 def make_tts(name: str):

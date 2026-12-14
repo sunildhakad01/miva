@@ -1,0 +1,19 @@
+# One sentence per line. Lines starting with # are ignored. Mix of Hindi, Hinglish and English phone-agent lines.
+नमस्ते, मैं आशा हूँ, सिटी केयर क्लिनिक की एआई सहायक। मैं आपकी कैसे मदद कर सकती हूँ?
+यह कॉल गुणवत्ता के लिए रिकॉर्ड की जा सकती है।
+डॉक्टर अनिल शर्मा कल सुबह साढ़े दस बजे, दोपहर बारह बजे और शाम सवा पाँच बजे उपलब्ध हैं।
+आपका अपॉइंटमेंट सोलह दिसंबर, बुधवार, दोपहर बारह बजे के लिए बुक हो गया है। आपकी बुकिंग आईडी बी पाँच पाँच दो एक है।
+कृपया अपना दस अंकों का मोबाइल नंबर बताइए।
+आपने नौ आठ सात छह पाँच, चार तीन दो एक शून्य बताया, क्या यह सही है?
+माफ़ कीजिए, यह स्लॉट अभी-अभी भर गया। क्या मैं आपके लिए साढ़े बारह बजे का समय देखूँ?
+अगर यह इमरजेंसी है तो कृपया तुरंत एक सौ आठ पर कॉल करें। मैं आपको हमारे स्टाफ़ से जोड़ रही हूँ।
+मैं डॉक्टर नहीं हूँ, इसलिए दवाई की सलाह नहीं दे सकती। क्या मैं आपके लिए डॉक्टर का अपॉइंटमेंट बुक कर दूँ?
+Aapka appointment Dr. Mehta ke saath Saturday ko subah 10:30 baje hai.
+Kya aap ECG aur blood test report saath la sakte hain?
+Cardiology OPD ground floor par hai, reception ke paas.
+Main ek AI assistant hoon. Kya aap kisi staff member se baat karna chahenge?
+Your appointment with Dr. Priya Nair, dermatology, is confirmed for Monday, 21st December at 5:15 PM.
+Please arrive fifteen minutes early and carry a valid photo ID.
+आपका एमआरआई स्कैन गुरुवार को सुबह आठ बजे है, कृपया चार घंटे पहले से कुछ न खाएँ।
+ओपीडी फ़ीस पाँच सौ रुपये है, जो आप रिसेप्शन पर यूपीआई से दे सकते हैं।
+धन्यवाद, आपका दिन शुभ हो।

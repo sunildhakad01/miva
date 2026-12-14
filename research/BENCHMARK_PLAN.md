@@ -3,6 +3,13 @@
 Status: **Proposal. Nothing in this plan has been run.** Running it needs the owner's explicit
 approval to spend money on GPU rental (master prompt, Section 1, rule 2).
 
+**Update 2026-12-14 — free compute first.** The owner agreed to run accuracy checks and harness
+testing on free Colab/Kaggle T4 GPUs and their own laptop first (kit in
+[benchmarks/](benchmarks/README.md)), followed by **one short paid L4 run** to measure calls per
+GPU. The L4 block below (≈ ₹2,300 incl. GST for 40 h) is the expected first paid step; its exact
+scope and cost will be confirmed with the owner before anything is rented. The L40S/A100/H100
+blocks are deferred until the L4 results are in.
+
 ## Goal
 
 Replace every "target" and "vendor claim" in MODEL_COMPARISON.md and FINAL_MODEL_SELECTION.md

@@ -16,7 +16,7 @@ Date: 2026-12-14.
 | VAD | **Silero VAD** (MIT) | — | Standard, CPU-cheap. |
 | Turn detection | **Smart Turn v3** (BSD-2) | VAD + silence timeout | Avoids LiveKit-only turn-detector licence. Hindi accuracy to be measured. |
 | STT | **IndicConformer-600M multilingual** (MIT) | Whisper large-v3-turbo (MIT) | Laptop test on 200 IndicVoices Hindi clips: WER 12.8% clean / 13.2% phone vs 47.5% / 49.3% for Whisper (same-source caveat: both from AI4Bharat). Hinglish still to test on our own recordings. |
-| LLM | **Qwen3.5 small / Gemma 4 small** (Apache-2.0) — pick by benchmark | Sarvam-30B (Apache-2.0, MoE ~2.4B active) | Workflow code handles transactions, so a small model should suffice. Sarvam-30B is the Indic-quality bet if small models fail Hindi/Hinglish gates. |
+| LLM | **Gemma 4 12B** (Apache-2.0) — leading candidate, not yet passing | Qwen3-8B (Apache-2.0); Sarvam-30B (Apache-2.0, MoE ~2.4B active) as the Indic-quality bet | Best of eight small models on the laptop test (14/21 turns, 4-bit), but no model passes yet. Move date arithmetic into workflow code and re-test before choosing. |
 | TTS | **Kokoro-82M, voice `hf_alpha`** (Apache-2.0) | Indic Parler-TTS (Apache-2.0) | Owner's listening preference (14 Dec 2026, laptop samples; one listener, not a formal MOS). Also far faster: ~0.7 s per sentence on a laptop GPU vs 8.7–9.5 s for Parler (single request, not production). Orpheus/Veena-class models revisited once licences clear. |
 | LLM serving | **vLLM** | SGLang | Prefix caching for per-tenant system prompts. |
 | STT/TTS serving | Python workers → Triton if batching pays | ONNX Runtime on CPU off-peak | |
@@ -24,8 +24,12 @@ Date: 2026-12-14.
 ## Evidence so far
 
 - Laptop RTX 4050 results, single request: `research/benchmarks/results-2026-12-15-laptop-rtx4050/RESULTS.md`.
-- LLM: Qwen3-4B (12/21) and Qwen3.5-4B (11/21) tool-calling turns passed at 4-bit; not good enough
-  to book yet. The LLM pick stays open (larger models, Gemma 4, Sarvam-30B, prompt/workflow changes).
+- LLM (laptop, 4-bit, thinking off, 21 turns; `results-2026-12-15-laptop-rtx4050/llm-more-models/RESULTS.md`):
+  Gemma 4 12B QAT 14, Qwen3-8B 13, Qwen3-4B 12, Gemma 4 E4B 11, Ministral 3 8B 11, Qwen3.5-4B 10,
+  Qwen3.5-9B 10, Granite 4.2 8B 4. No false "booked" claims. Common failures: weekday-to-date conversion,
+  rescheduling, Hinglish specialty search. Implication: compute dates in deterministic workflow code and
+  pass them to the model, rather than asking the model to do calendar maths. A one-turn gap is not
+  meaningful at this test size; none of these is a production L4 measurement.
 - TTS voice: owner preferred Kokoro `hf_alpha` after listening (informal; a multi-listener test is still needed).
 
 ## Excluded on licence

@@ -14,6 +14,7 @@ from enum import StrEnum
 
 from miva_orchestrator import safety
 from miva_orchestrator.dates import DateResult, TimeResult, resolve_date, resolve_time
+from miva_orchestrator.spoken_english import is_english_sentence, to_latin
 from miva_orchestrator.text import contains_any, has_devanagari, normalise
 
 
@@ -812,8 +813,13 @@ def extract_name(text: str, expecting_name: bool = False) -> str | None:
 def understand(
     text: str, today: dt.date, *, previous_language: str = "hi", expecting_name: bool = False
 ) -> Understanding:
-    s = normalise(text)
-    u = Understanding(text=text, language=detect_language(text, previous_language))
+    # The Hindi STT writes English words in Devanagari; read those words as English.
+    latin, share = to_latin(text)
+    s = normalise(latin)
+    language = detect_language(text, previous_language)
+    if is_english_sentence(text, share):
+        language = "en" if len(s.split()) > 2 else previous_language
+    u = Understanding(text=text, language=language)
     for intent, phrases in _INTENT_PHRASES.items():
         if contains_any(s, phrases):
             u.intents.add(intent)
@@ -837,7 +843,7 @@ def understand(
     u.time = resolve_time(s)
     u.phone = extract_phone(s)
     if u.phone is None:
-        u.name = extract_name(text, expecting_name)
+        u.name = extract_name(latin, expecting_name)
     u.earliest = contains_any(s, EARLIEST)
     u.ordinal = next((ORDINALS[w] for w in words if w in ORDINALS), None)
     u.booked_for = next((RELATIONS[w] for w in words if w in RELATIONS), None)

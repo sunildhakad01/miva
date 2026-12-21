@@ -53,7 +53,7 @@ class VoiceSession:
         transport: Transport,
         *,
         segmenter: TurnSegmenter | None = None,
-        clock: Callable[[], float] = time.monotonic,
+        clock: Callable[[], float] = time.perf_counter,  # monotonic ticks at ~16 ms on Windows
     ) -> None:
         self.workflow = workflow
         self.stt = stt

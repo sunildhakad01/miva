@@ -288,6 +288,11 @@ def resolve_time(text: str) -> TimeResult | None:
                 minute = 15
             elif _has(s, ("paune", "पौने", "quarter to")):
                 hour, minute = (hour - 1) % 12 or 12, 45
+            elif minute == 0:  # English "five thirty", "ten fifteen", "four forty five"
+                for words, mins in ((("thirty",), 30), (("fifteen",), 15), (("forty five",), 45)):
+                    if _has(s, words):
+                        minute = mins
+                        break
         elif _has(s, ("dedh", "डेढ़", "डेढ")) and _has(s, CLOCK_CONTEXT + EVENING + NOON):
             hour, minute = 1, 30
         elif _has(s, ("dhai", "dhaai", "ढाई")) and _has(s, CLOCK_CONTEXT + EVENING + NOON):

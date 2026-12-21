@@ -1,7 +1,9 @@
 .DEFAULT_GOAL := help
 UV ?= uv
+PY_PATH := packages/common:verticals/healthcare/mock_backend:integrations/medivault:integrations/telephony:services/orchestrator:services/gateway
+DB_URL ?= postgresql://miva:miva@localhost:5432/miva
 
-.PHONY: help install lint format typecheck test hygiene check up down logs
+.PHONY: help install lint format typecheck test hygiene check up down logs mock-backend gateway scenarios
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -36,3 +38,12 @@ down: ## Stop local dependencies
 
 logs: ## Follow local dependency logs
 	docker compose logs -f
+
+mock-backend: ## Run the mock appointment API on :8100 (synthetic data, not MediVault)
+	PYTHONPATH=$(PY_PATH) MIVA_DATABASE_URL=$(DB_URL) $(UV) run --frozen uvicorn miva_mock_backend.app:create_app --factory --port 8100
+
+gateway: ## Run the gateway (test calls, browser client, telephony streams) on :8000
+	PYTHONPATH=$(PY_PATH) $(UV) run --frozen uvicorn miva_gateway.app:create_app --factory --port 8000
+
+scenarios: ## Run the healthcare scenario suites (wipes the database in EVAL_DB_URL)
+	PYTHONPATH=$(PY_PATH) $(UV) run --frozen python scripts/run_scenarios.py $${EVAL_DB_URL:?set EVAL_DB_URL}

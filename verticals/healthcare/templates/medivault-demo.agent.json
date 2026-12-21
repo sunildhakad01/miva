@@ -1,0 +1,13 @@
+{
+  "tenant_id": "medivault-demo",
+  "agent_name": "Asha",
+  "organisation": "City Care Clinic (synthetic demo tenant)",
+  "default_language": "hi",
+  "greeting_hi": "नमस्ते, मैं आशा हूँ, सिटी केयर क्लिनिक की एआई सहायक। मैं अपॉइंटमेंट बुक करने, बदलने या कैंसल करने में मदद कर सकती हूँ। बताइए, क्या मदद करूँ?",
+  "greeting_en": "Hello, I'm Asha, City Care Clinic's AI assistant. I can help you book, change or cancel an appointment. How can I help?",
+  "voice": {"tts_engine": "kokoro", "voice": "hf_alpha", "speed": 1.0},
+  "escalation_number": "+910000000000",
+  "recordings_enabled": false,
+  "max_misunderstandings": 3,
+  "pronunciations": {}
+}

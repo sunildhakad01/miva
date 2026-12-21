@@ -17,6 +17,21 @@ jobs:
     name: Lint, typecheck, test
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: miva
+          POSTGRES_PASSWORD: miva
+          POSTGRES_DB: miva_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U miva -d miva_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      MIVA_TEST_DATABASE_URL: postgresql://miva:miva@localhost:5432/miva_test
+      MIVA_REQUIRE_POSTGRES: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

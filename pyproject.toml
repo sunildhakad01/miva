@@ -6,12 +6,20 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Proprietary" }
 authors = [{ name = "MediVault Technologies Pvt. Ltd." }]
-dependencies = []
+dependencies = [
+    "asyncpg==0.32.0",
+    "fastapi==0.168.4",
+    "httpx==0.29.0",
+    "numpy==2.5.5",
+    "pydantic==2.14.4",
+    "uvicorn==0.58.0",
+]
 
 [dependency-groups]
 dev = [
     "mypy==2.4.1",
     "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
     "ruff==0.17.7",
 ]
 
@@ -20,7 +28,18 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["packages/common"]
+pythonpath = [
+    "packages/common",
+    "verticals/healthcare/mock_backend",
+    "integrations/medivault",
+    "integrations/telephony",
+    "services/orchestrator",
+    "services/gateway",
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = ["postgres: needs a PostgreSQL server (started automatically when binaries exist)"]
 addopts = "-ra --strict-markers"
 
 [tool.ruff]
@@ -32,14 +51,31 @@ extend-exclude = ["research"]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["miva_common"]
+known-first-party = ["miva_common", "miva_mock_backend", "miva_medivault", "miva_telephony", "miva_orchestrator", "miva_gateway"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
 "scripts/check_repo_hygiene.py" = ["S603", "S607"]
+# Internal state invariants (type narrowing); services never run with python -O.
+"services/orchestrator/miva_orchestrator/workflow.py" = ["S101"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-mypy_path = "packages/common"
-files = ["packages/common/miva_common", "scripts/check_repo_hygiene.py", "tests"]
+mypy_path = "packages/common:verticals/healthcare/mock_backend:integrations/medivault:integrations/telephony:services/orchestrator:services/gateway"
+explicit_package_bases = true
+files = [
+    "packages/common/miva_common",
+    "verticals/healthcare/mock_backend/miva_mock_backend",
+    "integrations/medivault/miva_medivault",
+    "integrations/telephony/miva_telephony",
+    "services/orchestrator/miva_orchestrator",
+    "services/gateway/miva_gateway",
+    "scripts/check_repo_hygiene.py",
+    "scripts/run_scenarios.py",
+    "tests",
+]
+
+[[tool.mypy.overrides]]
+module = ["asyncpg", "asyncpg.*", "kokoro_onnx", "onnxruntime", "torch", "transformers"]
+ignore_missing_imports = true

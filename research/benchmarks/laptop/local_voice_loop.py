@@ -23,7 +23,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from miva_bench.llm_eval import SYSTEM_PROMPT, OpenAIBackend  # noqa: E402
+from miva_bench.dates import add_date_list  # noqa: E402
+from miva_bench.llm_eval import PROMPT_TODAY, SYSTEM_PROMPT, OpenAIBackend  # noqa: E402
 from miva_bench.llm_scoring import extract_json  # noqa: E402
 from miva_bench.mock_clinic import MockClinic  # noqa: E402
 
@@ -75,7 +76,7 @@ def main(argv=None):
     stt, tts = make_stt(a.stt), make_tts(a.tts)
     llm = OpenAIBackend(a.llm_url, a.llm_model)
     clinic = MockClinic()
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages = [{"role": "system", "content": add_date_list(SYSTEM_PROMPT, PROMPT_TODAY)}]
 
     print(f"\nASHA: {GREETING}")
     play(tts(GREETING), tts.sr)

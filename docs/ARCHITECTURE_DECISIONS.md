@@ -41,3 +41,38 @@ end; supersede rather than rewrite.
   dependencies are pinned in `uv.lock`. Container images are pinned by major version for now and
   will move to digests before any production deployment.
 - Why: Supply-chain rule in the master prompt.
+
+## ADR-0005: The workflow owns the conversation; the LLM is an optional extractor
+
+- Date: 2026-12-21. Status: accepted (revisit after speech tests).
+- Context: on the laptop benchmarks no small open model passed the booking turns (best: Gemma 4
+  12B 16/21 with a code-built date list). Transactions must never depend on model output.
+- Decision: a deterministic state machine (`miva_orchestrator.workflow`) decides every step and
+  speaks from fixed Hindi/English templates. A rule-based NLU understands each turn. The LLM, when
+  configured, only fills fields the rules missed, from closed lists, with dates copied from a
+  code-built list and names that must appear word for word in the caller's speech. Phone numbers
+  never come from the model.
+- Consequences: no hallucinated slots, prices or bookings by construction; cheap (an LLM call per
+  turn is optional). Cost: phrasing coverage depends on the rules (see EXP-0001 first-run
+  rates), and replies sound less varied. Free-form LLM phrasing can be added later behind
+  `guards.check_reply`.
+
+## ADR-0006: MIVA's own voice loop first, Pipecat integration later
+
+- Date: 2026-12-21. Status: accepted.
+- Context: research picked Pipecat for orchestration. MIVA needs barge-in, per-stage timings and
+  carrier adapters that can be unit-tested without GPUs.
+- Decision: a small asyncio voice session (`voice/session.py`) with `STT`, `TTS` and `Transport`
+  interfaces. Pipecat can replace it behind the same workflow if measurement shows a gain.
+- Consequences: fewer dependencies and full test coverage now; Silero VAD and Smart Turn are
+  plug-ins via `SpeechDetector`.
+
+## ADR-0007: Appointment contract with a PostgreSQL mock as the reference implementation
+
+- Date: 2026-12-21. Status: accepted.
+- Decision: the agent talks to an HTTP contract (`verticals/healthcare/mock_backend/CONTRACT.md`)
+  with idempotency keys, holds and identity checks. The mock implements it on PostgreSQL with an
+  advisory lock per slot plus a partial unique index, so double bookings are impossible even if
+  application code is wrong. The real MediVault API will be adapted to the same contract.
+- Consequences: MediVault's API must be able to give idempotent booking and atomic reschedule, or
+  the adapter must add them; this is a question for MediVault's API team (B3).

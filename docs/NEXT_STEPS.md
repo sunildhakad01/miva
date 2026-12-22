@@ -1,28 +1,33 @@
 # Next steps
 
-_Last updated: 2026-12-14._ Ordered queue. Items marked **(blocked)** wait on an item in the
-blockers table of `docs/PROJECT_STATE.md`.
+_Last updated: 2026-12-21._ Ordered queue. Items marked **(blocked)** wait on an item in the
+blockers table of `docs/PROJECT_STATE.md`. Pilot checklist: `docs/PILOT_READINESS.md`.
 
 ## Now
 
-1. Merge PR #1 (CI is green). This closes the P0 exit gate.
-2. P1 desk research in parallel threads: licence audit, model shortlist, competitor analysis
-   (`research/`), and cost model v1 (`research/UNIT_ECONOMICS.md`, `scripts/cost_model/`).
+1. Review and merge PR #1 (foundation), then PR #3, #4 (research), #2 (cost model), then the
+   healthcare pack PR.
+2. Laptop voice test (free): run the browser voice call with IndicConformer + Kokoro
+   (+ Gemma 4 12B extractor) on the owner's RTX 4050; record transcripts and per-stage timings
+   as EXP-0002. Turn recorded calls into speech versions of the scenario suites.
+3. Measure the LLM extractor on the held-out phrasings: does it raise first-run coverage
+   without accepting ungrounded values?
 
 ## Next, without authorisation
 
-3. Healthcare slot engine on PostgreSQL (P3 groundwork): schema, holds with expiry, atomic
-   booking, idempotency keys, and concurrency tests proving zero double bookings.
-4. Provider-agnostic interfaces for STT, LLM, TTS and telephony in `packages/schemas`, with
-   stub implementations for CPU tests.
-5. Control-plane foundations: tenant and agent-definition schemas, minute metering with
-   configurable pulse rounding, tenant-isolation tests.
-6. Add a secret scanner to CI and pin container images by digest.
+4. Widen phrase coverage from real test-call transcripts; add a clarifying question whenever a
+   requested time or period does not match the slot about to be held.
+5. Silero VAD in the voice loop; evaluate Smart Turn v3 on Hindi.
+6. P5 foundations: tenant and agent tables, minute metering with pulse rounding, API keys,
+   console for agent config; tenant isolation tests across the gateway.
+7. Post-call pipeline: summary, disposition, signed webhooks to the clinic.
+8. Deployment: container images, TLS, health checks, Prometheus metrics, log redaction policy.
+9. Secret scanner in CI; pin container images by digest.
 
 ## After authorisation
 
-7. **(blocked B1, B5)** Benchmark the P1 shortlist on rented GPUs; record runs in
-   `docs/EXPERIMENT_LOG.md` and `research/BENCHMARK_RESULTS.md`.
-8. **(blocked B2)** Telephony provider account and the first real call (P4).
-9. **(blocked B3)** MediVault API adapter.
-10. **(blocked B4)** Artifact storage for checkpoints and benchmark outputs.
+10. **(blocked B1)** L4/L40S load test: latency at 10/25/50 concurrent calls, calls per GPU,
+    cost per minute into `research/UNIT_ECONOMICS.md`.
+11. **(blocked B2)** Telephony account and test number; first real call through Plivo or Exotel.
+12. **(blocked B3)** MediVault API adapter onto `CONTRACT.md`.
+13. **(blocked: legal)** Review of `docs/compliance/` drafts and calling-hour defaults.

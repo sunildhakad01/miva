@@ -49,6 +49,10 @@ class GatewayConfig:
             kokoro_model=path("MIVA_KOKORO_MODEL"),
             kokoro_voices=path("MIVA_KOKORO_VOICES"),
         )
+        if cfg.env == "demo" and (cfg.console_key == DEV_CONSOLE_KEY or len(cfg.console_key) < 32):
+            raise ValueError(
+                "a public demo needs MIVA_CONSOLE_KEY set to a random 32+ character secret"
+            )
         if cfg.env == "production":
             if cfg.console_key == DEV_CONSOLE_KEY or len(cfg.console_key) < 32:
                 raise ValueError("MIVA_CONSOLE_KEY must be a random 32+ character secret")

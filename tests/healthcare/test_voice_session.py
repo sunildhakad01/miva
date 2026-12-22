@@ -105,3 +105,26 @@ async def test_emergency_transfers_after_speaking(make_call: Callable[..., Call]
     await session._turn_task
     assert transport.transferred is not None and "emergency" in transport.transferred[1]
     assert session.closed and transport.events[-1]["type"] == "summary"
+
+
+class ClosedTransport(RecordingTransport):
+    async def send_event(self, event: dict[str, object]) -> None:
+        if event.get("type") == "summary":
+            raise RuntimeError("websocket already closed")
+        await super().send_event(event)
+
+
+async def test_caller_hangs_up_first_summary_is_logged(
+    make_call: Callable[..., Call], caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    call = make_call(lang="en")
+    session = VoiceSession(
+        call.wf, ScriptedSTT([]), ToneTTS(seconds_per_sentence=0.01), ClosedTransport()
+    )
+    await session.start()
+    with caplog.at_level(logging.INFO, logger="miva_orchestrator.voice.session"):
+        await session.close()  # must not raise
+    assert session.closed
+    assert any("call summary" in r.message and '"outcome"' in r.message for r in caplog.records)

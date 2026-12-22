@@ -1,0 +1,71 @@
+{
+ "label": "fixed_nollm",
+ "calls": 12,
+ "correct": 5,
+ "wrong_bookings": 0,
+ "stuck_on": {
+  "hi3": "phone",
+  "en1": "phone",
+  "en2": "time",
+  "mix2": "date",
+  "hi4": "phone",
+  "en4": "time",
+  "mix4": "date"
+ },
+ "by_style": {
+  "Hindi": {
+   "correct": "2/4",
+   "wer": 0.086,
+   "cer": 0.067,
+   "stt_turns": 27
+  },
+  "English": {
+   "correct": "1/4",
+   "wer": 0.336,
+   "cer": 0.172,
+   "stt_turns": 21
+  },
+  "Hinglish": {
+   "correct": "2/4",
+   "wer": 0.106,
+   "cer": 0.056,
+   "stt_turns": 20
+  }
+ },
+ "ms": {
+  "stt_ms": {
+   "n": 68,
+   "median": 792,
+   "p95": 1179,
+   "max": 1203
+  },
+  "workflow_ms": {
+   "n": 68,
+   "median": 2,
+   "p95": 288,
+   "max": 305
+  },
+  "tts_first_chunk_ms": {
+   "n": 68,
+   "median": 467,
+   "p95": 2395,
+   "max": 3142
+  },
+  "eot_to_first_audio_ms": {
+   "n": 68,
+   "median": 1402,
+   "p95": 2721,
+   "max": 3606
+  }
+ },
+ "llm_ms_answered": null,
+ "llm_calls": 0,
+ "llm_errors": 0,
+ "caller_heard_gap_ms": {
+  "n": 68,
+  "median": 1902,
+  "p95": 3354,
+  "max": 4217
+ },
+ "devices": []
+}

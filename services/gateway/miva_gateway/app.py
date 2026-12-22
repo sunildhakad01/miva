@@ -228,8 +228,7 @@ def create_app(
             pass
         finally:
             if session is not None:
-                await session.close()
-                log.info("call ended: %s", json.dumps(session.workflow.summary()))
+                await session.close()  # logs the call summary even if the socket is gone
 
     @app.websocket("/telephony/plivo/stream")
     async def plivo_stream(ws: WebSocket) -> None:

@@ -62,3 +62,31 @@ entry instead.
   gap is coverage of phrasings. Next: record real test calls (laptop GPU, IndicConformer) and
   measure the same suites on speech, and measure whether the LLM extractor raises first-run
   coverage on new phrasings without breaking the grounding checks.
+
+### EXP-0002: Spoken booking calls through the real voice path on the owner's laptop
+
+- Date: 2026-12-22
+- Owner: Claude session, thread "Run MIVA benchmarks on laptop"
+- Question: do spoken Hindi, English and Hinglish booking calls succeed through IndicConformer,
+  the workflow (with and without the Gemma 4 12B / Qwen3-8B extractor) and Kokoro `hf_alpha`, and
+  how long does the caller wait?
+- Hardware: RTX 4050 Laptop GPU 6 GB, i7-12650HX, 15.7 GB RAM (0.3-2.5 GB free). Not an L4.
+- Software: PR 5 at `eb2901f`, then branch `claude/laptop-spoken-calls`; llama.cpp b13171,
+  4-bit GGUF; onnxruntime-gpu 1.24.1; Python 3.11.9.
+- Data: 9 synthetic booking calls (3 per language) plus 3 written before the fix; caller speech
+  made by Indic Parler-TTS, clean 16 kHz. No real speakers.
+- Command(s): `evaluation/voice/run_calls.py` against `evaluation/voice/serve.py`; see
+  `evaluation/voice/results-2026-12-22-laptop-rtx4050/RESULTS.md`.
+- Raw output location: transcripts and timings in that folder; audio kept on the laptop only.
+- Results: PR 5 as it is booked 0/9 calls with no LLM, with Qwen3-8B and with Gemma 4 12B.
+  After the spoken-English fix: 5/9, and 0/3 on the new calls. Wrong bookings 0 and
+  unconfirmed success claims 0 in every run. Caller-heard reply gap without LLM: median 1.2 s
+  (PR 5) and 1.9 s (fixed), P95 2.5 s and 3.4 s. With an LLM: median 7.4 s (Qwen3-8B) and 12.1 s
+  (Gemma 4 12B); the LLM answered within 4 s in 1 of 84 calls.
+- Target comparison: target is under 1 s end of turn to first audio. Server-side median
+  measured 0.66 s (PR 5, no LLM) and 1.4 s (fixed, no LLM), before network delay.
+- Cost: none.
+- Conclusion and next step: the rule-based NLU does not understand English words written in
+  Devanagari by the Hindi STT, and word lists did not generalise to new calls. The LLM cannot
+  run beside the speech models on a 6 GB GPU. Next: an English STT path or sound-based word
+  matching, the LLM on a larger GPU, and tests with real callers.

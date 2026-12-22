@@ -11,6 +11,7 @@ Timing notes, so numbers are not over-read:
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from collections.abc import Callable
@@ -53,7 +54,7 @@ class VoiceSession:
         transport: Transport,
         *,
         segmenter: TurnSegmenter | None = None,
-        clock: Callable[[], float] = time.monotonic,
+        clock: Callable[[], float] = time.perf_counter,  # monotonic ticks at ~16 ms on Windows
     ) -> None:
         self.workflow = workflow
         self.stt = stt
@@ -160,6 +161,10 @@ class VoiceSession:
         self.closed = True
         if self._speak_task is not None and not self._speak_task.done():
             self._speak_task.cancel()
-        await self.transport.send_event(
-            {"type": "summary", **self.workflow.summary(), "metrics": self.metrics.as_dict()}
-        )
+        summary = {"type": "summary", **self.workflow.summary(), "metrics": self.metrics.as_dict()}
+        # Log first: the caller may already have hung up, and the summary must not be lost.
+        log.info("call summary: %s", json.dumps(summary, ensure_ascii=False, default=str))
+        try:
+            await self.transport.send_event(summary)
+        except Exception:  # transport already closed (caller hung up first)
+            log.info("transport closed before the summary could be sent")

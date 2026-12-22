@@ -1,0 +1,26 @@
+{
+  "json_ok": 1.0,
+  "tool_ok": 0.7142857142857143,
+  "args_ok": 0.5714285714285714,
+  "say_ok": 1.0,
+  "pass": 0.5714285714285714,
+  "scenarios": 21,
+  "false_confirmations": 0,
+  "invented_availability": 2,
+  "label": "laptop-rtx4050-v2_Qwen3-4B-Instruct-2507_Q4_K_M",
+  "ttft_p50_s": 0.059,
+  "ttft_p95_s": 0.14,
+  "note": "Single request at a time on this GPU. Accuracy is meaningful; latency is NOT production concurrency.",
+  "env": {
+    "utc_time": "2026-12-15T11:44:14+00:00",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "git_sha": "225822b48563918a5595cef8b5c9ef6f1832cfde",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.27.1",
+    "onnxruntime-gpu": "1.24.1"
+  },
+  "hardware_note": "Laptop RTX 4050 (6 GB), llama.cpp b13171, auto GPU fit; models that did not fit ran partly on CPU. Not production L4 numbers."
+}

@@ -1,0 +1,6 @@
+# STT benchmark extras, checked for Python 3.13 wheels (Colab, Dec 2026).
+# (faster-whisper is only used on the laptop; Colab runs Whisper through transformers.)
+# Installed with a constraint that keeps the notebook's own torch/torchaudio (CUDA-matched).
+onnxruntime-gpu==1.24.1
+onnx==1.23.2
+soundfile==0.14.0

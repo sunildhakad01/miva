@@ -1,0 +1,8 @@
+# Voice model runtimes for a GPU host or the owner's laptop. Not used by CI or mock mode.
+# Install torch for your CUDA from pytorch.org first (IndicConformer's ONNX wrapper imports it).
+# Licences: kokoro-onnx MIT (repository LICENSE; confirm in research/LICENSE_AUDIT.md),
+# onnxruntime-gpu MIT. Model weights are audited separately (Kokoro-82M Apache-2.0,
+# IndicConformer-600M MIT, Silero VAD MIT).
+kokoro-onnx==0.6.1
+onnxruntime-gpu
+soundfile==0.14.0

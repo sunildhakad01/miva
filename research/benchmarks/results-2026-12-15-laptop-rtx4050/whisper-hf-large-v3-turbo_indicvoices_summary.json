@@ -1,0 +1,35 @@
+{
+  "label": "whisper-hf-large-v3-turbo_indicvoices",
+  "providers": [
+    "torch-cuda"
+  ],
+  "env": {
+    "utc_time": "2026-12-14T19:04:36+00:00",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "git_sha": "58219e57a1a7c9f530aff215ed359ca80700df54",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.27.1",
+    "onnxruntime-gpu": "1.24.1",
+    "datasets": "5.2.0",
+    "huggingface-hub": "2.7.0"
+  },
+  "note": "One utterance at a time; RTF is not production concurrency.",
+  "clean": {
+    "wer": 0.9528865295288653,
+    "cer": 0.6190163934426229,
+    "utterances": 200,
+    "rtf": 0.35276583540825857,
+    "audio_minutes": 18.6
+  },
+  "telephone": {
+    "wer": 0.9850696748506967,
+    "cer": 0.6659484777517565,
+    "utterances": 200,
+    "rtf": 0.36485957651559925,
+    "audio_minutes": 18.6
+  },
+  "hardware_note": "Laptop RTX 4050 (6 GB). Not production L4 numbers."
+}

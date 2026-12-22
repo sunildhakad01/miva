@@ -43,3 +43,10 @@ async def test_plivo_answer_url(backend: HttpAppointmentBackend) -> None:
 def test_production_refuses_dev_secrets() -> None:
     with pytest.raises(ValueError, match="MIVA_CONSOLE_KEY"):
         GatewayConfig.from_env({"MIVA_ENV": "production"})
+
+
+def test_public_demo_needs_a_real_console_key() -> None:
+    with pytest.raises(ValueError, match="MIVA_CONSOLE_KEY"):
+        GatewayConfig.from_env({"MIVA_ENV": "demo"})
+    key = "k" * 40
+    assert GatewayConfig.from_env({"MIVA_ENV": "demo", "MIVA_CONSOLE_KEY": key}).console_key == key

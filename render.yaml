@@ -1,0 +1,18 @@
+# One-click free demo on Render (text calls only, synthetic data, mock backend).
+# See docs/DEPLOY_DEMO.md. The free plan costs nothing; it sleeps after idle time.
+services:
+  - type: web
+    name: miva-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./infrastructure/demo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: MIVA_ENV
+        value: demo
+      - key: MIVA_CONSOLE_KEY
+        generateValue: true

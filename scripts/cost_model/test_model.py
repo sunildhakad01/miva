@@ -1,6 +1,6 @@
 """Tests for the cost model. Run from the repo root:
 
-    python3 -m unittest scripts.cost_model.test_model -v
+python3 -m unittest scripts.cost_model.test_model -v
 """
 
 import contextlib
@@ -63,7 +63,9 @@ class GpuTests(unittest.TestCase):
         self.assertAlmostEqual(r.cost_inr, 49.0 * 720)
 
     def test_min_gpus_respected(self):
-        r = M.gpu_cost(M.gpu_offer("yotta_l40s_cluster"), M.hourly_buckets(1_000, 1.5), "always_on", 18)
+        r = M.gpu_cost(
+            M.gpu_offer("yotta_l40s_cluster"), M.hourly_buckets(1_000, 1.5), "always_on", 18
+        )
         self.assertEqual(r.peak_gpus, 4)
 
     def test_utilization_bounded(self):
@@ -92,7 +94,9 @@ class TotalsTests(unittest.TestCase):
         self.assertAlmostEqual(M.billed_minutes_per_call(4.0, 60), 4.5)
         # Plivo, 10k min of 2-min calls: 5,000 calls x 2.25 billed min x 0.38 + 2 numbers x 200
         a2p = 10_000 * I.OUTBOUND_SHARE * I.A2P_TERMINATION_INR_PER_MIN
-        self.assertAlmostEqual(M.telephony_cost(10_000, 2.0, "plivo"), 5_000 * 2.25 * 0.38 + 2 * 200 + a2p)
+        self.assertAlmostEqual(
+            M.telephony_cost(10_000, 2.0, "plivo"), 5_000 * 2.25 * 0.38 + 2 * 200 + a2p
+        )
 
     def test_breakeven_is_consistent(self):
         v = M.breakeven_volume("e2e_l4", 1.5, 2.0)

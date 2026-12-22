@@ -22,7 +22,8 @@ Quick what-if in Python:
 
 ```python
 from scripts.cost_model import model as M
-c = M.cost("e2e_l4", 200_000, 2.5, cpg_override=6)   # measured 6 calls/GPU, say
+
+c = M.cost("e2e_l4", 200_000, 2.5, cpg_override=6)  # measured 6 calls/GPU, say
 print(c.per_min("total"), c.gpu.utilization)
 ```
 

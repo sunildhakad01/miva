@@ -60,25 +60,45 @@ def expected_ceil_div(lam: float, k: float) -> float:
 
 def _norm_ppf(q: float) -> float:
     # Acklam's rational approximation; |error| < 1.2e-9.
-    a = [-3.969683028665376e01, 2.209460984245205e02, -2.759285104469687e02,
-         1.383577518672690e02, -3.066479806614716e01, 2.506628277459239e00]
-    b = [-5.447609879822406e01, 1.615858368580409e02, -1.556989798598866e02,
-         6.680131188771972e01, -1.328068155288572e01]
-    c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e00,
-         -2.549671500461463e00, 4.374664141464968e00, 2.938163982698783e00]
-    d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e00,
-         3.754408661907416e00]
+    a = [
+        -3.969683028665376e01,
+        2.209460984245205e02,
+        -2.759285104469687e02,
+        1.383577518672690e02,
+        -3.066479806614716e01,
+        2.506628277459239e00,
+    ]
+    b = [
+        -5.447609879822406e01,
+        1.615858368580409e02,
+        -1.556989798598866e02,
+        6.680131188771972e01,
+        -1.328068155288572e01,
+    ]
+    c = [
+        -7.784894002430293e-03,
+        -3.223964580411365e-01,
+        -2.400758277161838e00,
+        -2.549671500461463e00,
+        4.374664141464968e00,
+        2.938163982698783e00,
+    ]
+    d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e00, 3.754408661907416e00]
     plow = 0.02425
     if q < plow:
         r = math.sqrt(-2 * math.log(q))
-        return (((((c[0] * r + c[1]) * r + c[2]) * r + c[3]) * r + c[4]) * r + c[5]) / \
-            ((((d[0] * r + d[1]) * r + d[2]) * r + d[3]) * r + 1)
+        return (((((c[0] * r + c[1]) * r + c[2]) * r + c[3]) * r + c[4]) * r + c[5]) / (
+            (((d[0] * r + d[1]) * r + d[2]) * r + d[3]) * r + 1
+        )
     if q > 1 - plow:
         return -_norm_ppf(1 - q)
     r = q - 0.5
     s = r * r
-    return (((((a[0] * s + a[1]) * s + a[2]) * s + a[3]) * s + a[4]) * s + a[5]) * r / \
-        (((((b[0] * s + b[1]) * s + b[2]) * s + b[3]) * s + b[4]) * s + 1)
+    return (
+        (((((a[0] * s + a[1]) * s + a[2]) * s + a[3]) * s + a[4]) * s + a[5])
+        * r
+        / (((((b[0] * s + b[1]) * s + b[2]) * s + b[3]) * s + b[4]) * s + 1)
+    )
 
 
 # --------------------------------------------------------------------------
@@ -90,8 +110,11 @@ class HourBucket:
     concurrency: float  # mean calls in progress (worker occupancy) in that hour
 
 
-def hourly_buckets(minutes_per_month: float, avg_call_min: float,
-                   overhead_min_per_call: float = I.OVERHEAD_MIN_PER_CALL) -> list[HourBucket]:
+def hourly_buckets(
+    minutes_per_month: float,
+    avg_call_min: float,
+    overhead_min_per_call: float = I.OVERHEAD_MIN_PER_CALL,
+) -> list[HourBucket]:
     occupancy = 1.0 + overhead_min_per_call / avg_call_min
     weights = []
     for dt in I.DAY_TYPES.values():
@@ -128,22 +151,30 @@ def calls_per_gpu(offer: I.GpuOffer, case: str) -> float:
 
 
 def strategies_for(offer: I.GpuOffer) -> list[str]:
-    return {"hourly": ["always_on", "autoscale"],
-            "monthly": ["always_on"],
-            "per_second": ["serverless"]}[offer.billing]
+    return {
+        "hourly": ["always_on", "autoscale"],
+        "monthly": ["always_on"],
+        "per_second": ["serverless"],
+    }[offer.billing]
 
 
-def gpu_cost(offer: I.GpuOffer, buckets: list[HourBucket], strategy: str,
-             cpg: float, quantile: float = I.PROVISION_QUANTILE,
-             min_warm: int = I.MIN_WARM_GPUS) -> GpuResult:
+def gpu_cost(
+    offer: I.GpuOffer,
+    buckets: list[HourBucket],
+    strategy: str,
+    cpg: float,
+    quantile: float = I.PROVISION_QUANTILE,
+    min_warm: int = I.MIN_WARM_GPUS,
+) -> GpuResult:
     min_warm = max(min_warm, offer.min_gpus)
-    per_hour = [max(min_warm, math.ceil(poisson_quantile(b.concurrency, quantile) / cpg))
-                for b in buckets]
+    per_hour = [
+        max(min_warm, math.ceil(poisson_quantile(b.concurrency, quantile) / cpg)) for b in buckets
+    ]
     peak = max(per_hour)
     if strategy == "always_on":
         gpu_hours = peak * I.HOURS_PER_MONTH
     elif strategy == "autoscale":
-        gpu_hours = sum(n * b.hours for n, b in zip(per_hour, buckets))
+        gpu_hours = sum(n * b.hours for n, b in zip(per_hour, buckets, strict=True))
     elif strategy == "serverless":
         gpu_hours = sum(expected_ceil_div(b.concurrency, cpg) * b.hours for b in buckets)
         gpu_hours *= 1 + I.SERVERLESS_IDLE_OVERHEAD
@@ -151,13 +182,15 @@ def gpu_cost(offer: I.GpuOffer, buckets: list[HourBucket], strategy: str,
         raise ValueError(strategy)
     served = worker_minutes(buckets)
     util = served / (gpu_hours * 60 * cpg) if gpu_hours else 0.0
-    return GpuResult(offer, strategy, cpg, peak, gpu_hours,
-                     gpu_hours * offer.price_inr_per_hour, util)
+    return GpuResult(
+        offer, strategy, cpg, peak, gpu_hours, gpu_hours * offer.price_inr_per_hour, util
+    )
 
 
 def best_gpu(offer: I.GpuOffer, buckets: list[HourBucket], cpg: float) -> GpuResult:
-    return min((gpu_cost(offer, buckets, s, cpg) for s in strategies_for(offer)),
-               key=lambda r: r.cost_inr)
+    return min(
+        (gpu_cost(offer, buckets, s, cpg) for s in strategies_for(offer)), key=lambda r: r.cost_inr
+    )
 
 
 # --------------------------------------------------------------------------
@@ -166,8 +199,10 @@ def best_gpu(offer: I.GpuOffer, buckets: list[HourBucket], cpg: float) -> GpuRes
 def cpu_cost(buckets: list[HourBucket]) -> float:
     node_hours = 0.0
     for b in buckets:
-        n = max(I.MIN_CPU_NODES,
-                math.ceil(poisson_quantile(b.concurrency, I.PROVISION_QUANTILE) / I.CALLS_PER_CPU_NODE))
+        n = max(
+            I.MIN_CPU_NODES,
+            math.ceil(poisson_quantile(b.concurrency, I.PROVISION_QUANTILE) / I.CALLS_PER_CPU_NODE),
+        )
         node_hours += n * b.hours
     return node_hours * I.CPU_NODE_PRICE_INR_HOUR
 
@@ -221,23 +256,41 @@ class CostBreakdown:
         return self.variable_inr + self.fixed_inr
 
     def per_min(self, part: str) -> float:
-        val = {"gpu": self.gpu.cost_inr, "cpu": self.cpu_inr, "storage": self.storage_inr,
-               "telephony": self.telephony_inr, "fixed": self.fixed_inr,
-               "cpu_storage_fixed": self.cpu_inr + self.storage_inr + self.fixed_inr,
-               "variable": self.variable_inr, "total": self.total_inr}[part]
+        val = {
+            "gpu": self.gpu.cost_inr,
+            "cpu": self.cpu_inr,
+            "storage": self.storage_inr,
+            "telephony": self.telephony_inr,
+            "fixed": self.fixed_inr,
+            "cpu_storage_fixed": self.cpu_inr + self.storage_inr + self.fixed_inr,
+            "variable": self.variable_inr,
+            "total": self.total_inr,
+        }[part]
         return val / self.minutes
 
 
-def cost(offer_key: str, minutes: float, avg_call_min: float, case: str = "mid",
-         telephony_key: str = I.DEFAULT_TELEPHONY, strategy: str | None = None,
-         cpg_override: float | None = None) -> CostBreakdown:
+def cost(
+    offer_key: str,
+    minutes: float,
+    avg_call_min: float,
+    case: str = "mid",
+    telephony_key: str = I.DEFAULT_TELEPHONY,
+    strategy: str | None = None,
+    cpg_override: float | None = None,
+) -> CostBreakdown:
     offer = gpu_offer(offer_key)
     buckets = hourly_buckets(minutes, avg_call_min)
     cpg = cpg_override if cpg_override is not None else calls_per_gpu(offer, case)
     g = gpu_cost(offer, buckets, strategy, cpg) if strategy else best_gpu(offer, buckets, cpg)
-    return CostBreakdown(minutes, avg_call_min, g, cpu_cost(buckets), storage_cost(minutes),
-                         telephony_cost(minutes, avg_call_min, telephony_key),
-                         I.FIXED_PLATFORM_INR_MONTH)
+    return CostBreakdown(
+        minutes,
+        avg_call_min,
+        g,
+        cpu_cost(buckets),
+        storage_cost(minutes),
+        telephony_cost(minutes, avg_call_min, telephony_key),
+        I.FIXED_PLATFORM_INR_MONTH,
+    )
 
 
 def gpu_offer(key: str) -> I.GpuOffer:
@@ -252,8 +305,14 @@ def gpu_inr_per_min_simple(price_inr_hour: float, cpg: float, utilization: float
     return price_inr_hour / 60.0 / (cpg * utilization)
 
 
-def breakeven_volume(offer_key: str, avg_call_min: float, target_inr_per_min: float,
-                     case: str = "mid", lo: float = 1_000, hi: float = 5_000_000) -> float | None:
+def breakeven_volume(
+    offer_key: str,
+    avg_call_min: float,
+    target_inr_per_min: float,
+    case: str = "mid",
+    lo: float = 1_000,
+    hi: float = 5_000_000,
+) -> float | None:
     """Smallest monthly platform volume (to the nearest 1,000 min) at which the
     fully loaded cost per minute is at or below the target. Cost per minute is
     not perfectly monotonic (GPU step changes), so this scans upward."""

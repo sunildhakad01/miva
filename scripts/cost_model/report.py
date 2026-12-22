@@ -20,8 +20,14 @@ from . import inputs as I
 from . import model as M
 
 SHORTLIST = [
-    "e2e_l4", "e2e_l40s", "e2e_h100", "yotta_l40s_cluster", "gcp_l4_mumbai",
-    "aws_l4_mumbai_spot", "runpod_l4_serverless", "vast_4090_median",
+    "e2e_l4",
+    "e2e_l40s",
+    "e2e_h100",
+    "yotta_l40s_cluster",
+    "gcp_l4_mumbai",
+    "aws_l4_mumbai_spot",
+    "runpod_l4_serverless",
+    "vast_4090_median",
 ]
 
 # Draft price ladder: name, INR per minute (all-in incl. telephony),
@@ -34,7 +40,10 @@ PRICE_LADDER = [
     ("Enterprise (committed, 2+ lakh min)", 1.90, 4_00_000),
 ]
 LADDER_CHECKS = [  # (platform min/month, calls/GPU case, avg call min)
-    (100_000, "mid", 1.5), (100_000, "low", 1.5), (1_000_000, "mid", 1.5), (1_000_000, "low", 1.5),
+    (100_000, "mid", 1.5),
+    (100_000, "low", 1.5),
+    (1_000_000, "mid", 1.5),
+    (1_000_000, "low", 1.5),
 ]
 LADDER_GPU = "e2e_l4"  # India-resident default for margin checks
 
@@ -61,7 +70,7 @@ def vol(v: float) -> str:
         head = head[:-2]
     if head:
         parts.insert(0, head)
-    return ",".join(parts + [tail])
+    return ",".join([*parts, tail])
 
 
 def table(headers: list[str], rows: list[list[str]]) -> str:
@@ -73,20 +82,58 @@ def table(headers: list[str], rows: list[list[str]]) -> str:
 def gpu_offers_table() -> str:
     rows = []
     for o in I.GPU_OFFERS:
-        rows.append([o.provider, o.gpu, inr(o.price_inr_per_hour), o.billing,
-                     "yes" if o.india_residency else "no", o.label, o.as_of, f"[link]({o.source})"])
-    return table(["Provider", "GPU", "₹/GPU-hour", "Billing", "India residency", "Label", "As of", "Source"],
-                 rows)
+        rows.append(
+            [
+                o.provider,
+                o.gpu,
+                inr(o.price_inr_per_hour),
+                o.billing,
+                "yes" if o.india_residency else "no",
+                o.label,
+                o.as_of,
+                f"[link]({o.source})",
+            ]
+        )
+    return table(
+        ["Provider", "GPU", "₹/GPU-hour", "Billing", "India residency", "Label", "As of", "Source"],
+        rows,
+    )
 
 
 def telephony_table() -> str:
     rows = []
     for t in I.TELEPHONY_OFFERS:
-        eff = [t.inr_per_min * M.billed_minutes_per_call(d, t.pulse_seconds) / d for d in I.CALL_DURATIONS]
-        rows.append([t.provider, inr(t.inr_per_min), f"{t.pulse_seconds} s", inr(t.number_inr_month, 0),
-                     inr(eff[0]), inr(eff[1]), t.label, t.as_of, f"[link]({t.source})"])
-    return table(["Provider", "Rate ₹/min", "Pulse", "Number ₹/month", "Effective ₹/min at 1.5-min calls",
-                  "at 4-min calls", "Label", "As of", "Source"], rows)
+        eff = [
+            t.inr_per_min * M.billed_minutes_per_call(d, t.pulse_seconds) / d
+            for d in I.CALL_DURATIONS
+        ]
+        rows.append(
+            [
+                t.provider,
+                inr(t.inr_per_min),
+                f"{t.pulse_seconds} s",
+                inr(t.number_inr_month, 0),
+                inr(eff[0]),
+                inr(eff[1]),
+                t.label,
+                t.as_of,
+                f"[link]({t.source})",
+            ]
+        )
+    return table(
+        [
+            "Provider",
+            "Rate ₹/min",
+            "Pulse",
+            "Number ₹/month",
+            "Effective ₹/min at 1.5-min calls",
+            "at 4-min calls",
+            "Label",
+            "As of",
+            "Source",
+        ],
+        rows,
+    )
 
 
 def headline_table(avg_call: float, case: str = "mid") -> str:
@@ -95,13 +142,37 @@ def headline_table(avg_call: float, case: str = "mid") -> str:
         o = M.gpu_offer(key)
         for v in I.VOLUMES:
             c = M.cost(key, v, avg_call, case)
-            rows.append([o.name, vol(v), c.gpu.strategy, f"{c.gpu.peak_gpus}",
-                         f"{c.gpu.utilization:.0%}", inr(c.per_min("gpu")),
-                         inr(c.per_min("cpu") + c.per_min("storage")), inr(c.per_min("telephony")),
-                         inr(c.per_min("variable")), inr(c.per_min("fixed")), inr(c.per_min("total"))])
-    return table(["GPU offer", "Min/month", "Strategy", "Peak GPUs", "GPU util.", "GPU ₹/min",
-                  "CPU+storage ₹/min", "Telephony ₹/min", "Variable COGS ₹/min", "Fixed platform ₹/min",
-                  "Total ₹/min"], rows)
+            rows.append(
+                [
+                    o.name,
+                    vol(v),
+                    c.gpu.strategy,
+                    f"{c.gpu.peak_gpus}",
+                    f"{c.gpu.utilization:.0%}",
+                    inr(c.per_min("gpu")),
+                    inr(c.per_min("cpu") + c.per_min("storage")),
+                    inr(c.per_min("telephony")),
+                    inr(c.per_min("variable")),
+                    inr(c.per_min("fixed")),
+                    inr(c.per_min("total")),
+                ]
+            )
+    return table(
+        [
+            "GPU offer",
+            "Min/month",
+            "Strategy",
+            "Peak GPUs",
+            "GPU util.",
+            "GPU ₹/min",
+            "CPU+storage ₹/min",
+            "Telephony ₹/min",
+            "Variable COGS ₹/min",
+            "Fixed platform ₹/min",
+            "Total ₹/min",
+        ],
+        rows,
+    )
 
 
 def all_offers_table(avg_call: float, case: str = "mid") -> str:
@@ -118,12 +189,16 @@ def all_offers_table(avg_call: float, case: str = "mid") -> str:
 def sensitivity_grid(offer_key: str) -> str:
     o = M.gpu_offer(offer_key)
     fam = I.gpu_family(o.gpu)
-    cpgs = sorted({1, 2, 4, 6, 8, 10, 14, 18, 25, 30, 45, 70} &
-                  set(range(1, int(I.CALLS_PER_GPU[fam]["high"] * 1.5) + 1)) |
-                  {int(I.CALLS_PER_GPU[fam][k]) for k in ("low", "mid", "high")})
+    cpgs = sorted(
+        {1, 2, 4, 6, 8, 10, 14, 18, 25, 30, 45, 70}
+        & set(range(1, int(I.CALLS_PER_GPU[fam]["high"] * 1.5) + 1))
+        | {int(I.CALLS_PER_GPU[fam][k]) for k in ("low", "mid", "high")}
+    )
     utils = [0.2, 0.35, 0.5, 0.65, 0.8]
-    rows = [[str(c)] + [inr(M.gpu_inr_per_min_simple(o.price_inr_per_hour, c, u)) for u in utils]
-            for c in cpgs]
+    rows = [
+        [str(c)] + [inr(M.gpu_inr_per_min_simple(o.price_inr_per_hour, c, u)) for u in utils]
+        for c in cpgs
+    ]
     return table(["Calls/GPU \\ utilization"] + [f"{u:.0%}" for u in utils], rows)
 
 
@@ -134,7 +209,9 @@ def cpg_sensitivity(volume: float, avg_call: float) -> str:
         cells = [o.name]
         for case in ("low", "mid", "high"):
             c = M.cost(key, volume, avg_call, case)
-            cells.append(f"{inr(c.per_min('total'))} (GPU {inr(c.per_min('gpu'))}, {c.gpu.utilization:.0%})")
+            cells.append(
+                f"{inr(c.per_min('total'))} (GPU {inr(c.per_min('gpu'))}, {c.gpu.utilization:.0%})"
+            )
         rows.append(cells)
     return table(["GPU offer", "Low calls/GPU", "Mid", "High"], rows)
 
@@ -146,7 +223,9 @@ def outcome_table(volume: float) -> str:
         per_call = c.per_min("total") * d
         for name, rate in OUTCOME_RATES:
             rows.append([name, f"{d} min", f"{rate:.0%}", inr(per_call), inr(per_call / rate)])
-    return table(["Outcome", "Avg call", "Success rate (est.)", "Cost per call", "Cost per outcome"], rows)
+    return table(
+        ["Outcome", "Avg call", "Success rate (est.)", "Cost per call", "Cost per outcome"], rows
+    )
 
 
 def ladder_table() -> str:
@@ -156,10 +235,12 @@ def ladder_table() -> str:
         net = price * (1 - I.PAYMENT_GATEWAY_FEE)
         # Price is per connected minute here. Billing the customer in 30 s pulses
         # only raises revenue, so these margins are the conservative side.
-        rows.append([name, inr(price), "₹" + vol(commit) if commit else "none"]
-                    + [f"{(net - c) / price:.0%}" for c in costs])
+        rows.append(
+            [name, inr(price), "₹" + vol(commit) if commit else "none"]
+            + [f"{(net - c) / price:.0%}" for c in costs]
+        )
     heads = [f"{vol(v)} min, {case} calls/GPU, {d}-min calls" for v, case, d in LADDER_CHECKS]
-    return table(["Plan", "Price ₹/min (all-in)", "Min. commitment/month"] + heads, rows)
+    return table(["Plan", "Price ₹/min (all-in)", "Min. commitment/month", *heads], rows)
 
 
 def breakeven_table() -> str:
@@ -172,12 +253,22 @@ def breakeven_table() -> str:
                 v = M.breakeven_volume(key, 1.5, target, case)
                 cells.append(vol(v) if v else "> 50,00,000")
         rows.append(cells)
-    return table(["GPU offer", "≤ ₹2.00/min (mid)", "≤ ₹2.00/min (low)", "≤ ₹1.20/min (mid)",
-                  "≤ ₹1.20/min (low)"], rows)
+    return table(
+        [
+            "GPU offer",
+            "≤ ₹2.00/min (mid)",
+            "≤ ₹2.00/min (low)",
+            "≤ ₹1.20/min (mid)",
+            "≤ ₹1.20/min (low)",
+        ],
+        rows,
+    )
 
 
 def competitor_table() -> str:
-    rows = [[p, inr(r), note, label, as_of] for p, r, note, label, _src, as_of in I.COMPETITOR_PRICES]
+    rows = [
+        [p, inr(r), note, label, as_of] for p, r, note, label, _src, as_of in I.COMPETITOR_PRICES
+    ]
     return table(["Competitor", "₹/min", "Note", "Label", "As of"], rows)
 
 
@@ -189,22 +280,39 @@ def all_rows():
                     for s in M.strategies_for(o):
                         c = M.cost(o.key, v, d, case, strategy=s)
                         yield {
-                            "offer": o.key, "provider": o.provider, "gpu": o.gpu,
-                            "india_residency": o.india_residency, "minutes": v, "avg_call_min": d,
-                            "calls_per_gpu_case": case, "calls_per_gpu": c.gpu.calls_per_gpu,
-                            "strategy": s, "peak_gpus": c.gpu.peak_gpus,
+                            "offer": o.key,
+                            "provider": o.provider,
+                            "gpu": o.gpu,
+                            "india_residency": o.india_residency,
+                            "minutes": v,
+                            "avg_call_min": d,
+                            "calls_per_gpu_case": case,
+                            "calls_per_gpu": c.gpu.calls_per_gpu,
+                            "strategy": s,
+                            "peak_gpus": c.gpu.peak_gpus,
                             "gpu_hours": round(c.gpu.gpu_hours, 1),
                             "gpu_utilization": round(c.gpu.utilization, 3),
-                            **{f"{p}_inr_per_min": round(c.per_min(p), 4)
-                               for p in ("gpu", "cpu", "storage", "telephony", "fixed", "variable", "total")},
+                            **{
+                                f"{p}_inr_per_min": round(c.per_min(p), 4)
+                                for p in (
+                                    "gpu",
+                                    "cpu",
+                                    "storage",
+                                    "telephony",
+                                    "fixed",
+                                    "variable",
+                                    "total",
+                                )
+                            },
                         }
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--csv", help="write every scenario row to this CSV file")
-    ap.add_argument("--update-doc", action="store_true",
-                    help=f"replace the generated block in {DOC_PATH}")
+    ap.add_argument(
+        "--update-doc", action="store_true", help=f"replace the generated block in {DOC_PATH}"
+    )
     args = ap.parse_args(argv)
 
     if args.update_doc:
@@ -241,7 +349,10 @@ def update_doc(generated: str, path: str = DOC_PATH) -> None:
 
 def print_tables() -> None:
     p = print
-    p(f"_USD/INR {I.USD_INR}. Prices exclude GST. Calls per GPU are **{I.CALLS_PER_GPU_LABEL}**._\n")
+    p(
+        f"_USD/INR {I.USD_INR}. Prices exclude GST. "
+        f"Calls per GPU are **{I.CALLS_PER_GPU_LABEL}**._\n"
+    )
     p("#### GPU offers\n")
     p(gpu_offers_table())
     p("\n#### Telephony offers\n")
@@ -254,7 +365,10 @@ def print_tables() -> None:
         p(all_offers_table(d))
     for key in ("e2e_l4", "e2e_l40s", "e2e_h100"):
         o = M.gpu_offer(key)
-        p(f"\n#### GPU ₹ per served minute: {o.provider} {o.gpu} at {inr(o.price_inr_per_hour)}/h\n")
+        p(
+            f"\n#### GPU ₹ per served minute: {o.provider} {o.gpu} "
+            f"at {inr(o.price_inr_per_hour)}/h\n"
+        )
         p(sensitivity_grid(key))
     for v in (100_000, 1_000_000):
         p(f"\n#### Calls-per-GPU sensitivity at {vol(v)} min/month, 1.5-min calls: total ₹/min\n")

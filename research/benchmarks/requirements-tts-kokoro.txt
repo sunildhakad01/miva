@@ -1,0 +1,4 @@
+# Kokoro-82M via kokoro-onnx (Python 3.10-3.13; bundles espeak-ng). Model files are downloaded
+# from the kokoro-onnx GitHub release and SHA-256 checked by miva_bench/tts_eval.py.
+kokoro-onnx==0.6.1
+soundfile==0.14.0

@@ -1,0 +1,28 @@
+{
+  "json_ok": 0.8571428571428571,
+  "tool_ok": 0.47619047619047616,
+  "args_ok": 0.2857142857142857,
+  "say_ok": 0.8571428571428571,
+  "pass": 0.2857142857142857,
+  "scenarios": 21,
+  "false_confirmations": 0,
+  "invented_availability": 2,
+  "label": "Qwen3-8B_Q4_K_M_clinic_base",
+  "date_list": false,
+  "ttft_p50_s": 0.249,
+  "ttft_p95_s": 0.299,
+  "note": "Single request at a time on this GPU. Accuracy is meaningful; latency is NOT production concurrency.",
+  "env": {
+    "utc_time": "2026-12-21T15:33:38+00:00",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "git_sha": "6405c5701dd06026d732c974a7120d4a532a26c6",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.27.1",
+    "onnxruntime-gpu": "1.24.1"
+  },
+  "hardware_note": "Laptop RTX 4050 (6 GB), llama.cpp b13171, 4-bit. Not production L4 numbers.",
+  "server_flags": "--reasoning-budget 0 --chat-template-kwargs {\"enable_thinking\":false}"
+}

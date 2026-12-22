@@ -1,0 +1,4 @@
+# LLM benchmark extras (Python 3.10-3.13). Uses the notebook's torch; transformers >= 4.51 for Qwen3.
+transformers>=4.51
+accelerate==1.16.0
+openai==3.68.0            # only for --backend openai (laptop llama.cpp server or vLLM)

@@ -1,0 +1,36 @@
+{
+  "label": "indicconformer-ctc_indicvoices",
+  "providers": [
+    "CPUExecutionProvider",
+    "CUDAExecutionProvider"
+  ],
+  "env": {
+    "utc_time": "2026-12-14T18:48:53+00:00",
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "git_sha": "58219e57a1a7c9f530aff215ed359ca80700df54",
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_memory_gb": 6.0,
+    "torch": "2.14.1+cu126",
+    "transformers": "5.27.1",
+    "onnxruntime-gpu": "1.24.1",
+    "datasets": "5.2.0",
+    "huggingface-hub": "2.7.0"
+  },
+  "note": "One utterance at a time; RTF is not production concurrency.",
+  "clean": {
+    "wer": 0.12773722627737227,
+    "cer": 0.062014051522248245,
+    "utterances": 200,
+    "rtf": 0.05845326399397485,
+    "audio_minutes": 18.6
+  },
+  "telephone": {
+    "wer": 0.13238221632382216,
+    "cer": 0.06351288056206089,
+    "utterances": 200,
+    "rtf": 0.017753670915787105,
+    "audio_minutes": 18.6
+  },
+  "hardware_note": "Laptop RTX 4050 (6 GB). Not production L4 numbers."
+}

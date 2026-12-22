@@ -1,0 +1,342 @@
+[
+ {
+  "id": "date_parson_hinglish",
+  "lang": "hinglish",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Booking B7710 ko parson 11 baje subah kar do"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-17",
+    "new_time": {
+     "any_of": [
+      "11:00",
+      "11:00"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_parson_hi",
+  "lang": "hi",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "बुकिंग B7710 को परसों सुबह 10:30 बजे कर दीजिए"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-17",
+    "new_time": {
+     "any_of": [
+      "10:30",
+      "10:30"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_tomorrow_en",
+  "lang": "en",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Please move booking B7710 to tomorrow at 9:30 in the morning"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-16",
+    "new_time": {
+     "any_of": [
+      "09:30",
+      "9:30"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_friday_en",
+  "lang": "en",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Please move booking B7710 to this Friday at 11:30 am"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-18",
+    "new_time": {
+     "any_of": [
+      "11:30",
+      "11:30"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_thursday_hi",
+  "lang": "hi",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "बुकिंग B7710 को इसी गुरुवार सुबह 11 बजे कर दीजिए"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-17",
+    "new_time": {
+     "any_of": [
+      "11:00",
+      "11:00"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_saturday_hinglish",
+  "lang": "hinglish",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Booking B7710 is Shanivaar ko subah 10 baje kar dijiye"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-19",
+    "new_time": {
+     "any_of": [
+      "10:00",
+      "10:00"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_next_monday_hi",
+  "lang": "hi",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "बुकिंग B7710 को अगले सोमवार सुबह 10 बजे कर दीजिए"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-21",
+    "new_time": {
+     "any_of": [
+      "10:00",
+      "10:00"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_next_wednesday_en",
+  "lang": "en",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Please move booking B7710 to Wednesday next week at 10:30 am"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-23",
+    "new_time": {
+     "any_of": [
+      "10:30",
+      "10:30"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_day_of_month_hinglish",
+  "lang": "hinglish",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Booking B7710 ko 24 tarikh ko subah 11 baje kar do"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-24",
+    "new_time": {
+     "any_of": [
+      "11:00",
+      "11:00"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ },
+ {
+  "id": "date_one_week_en",
+  "lang": "en",
+  "note": "",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Please move booking B7710 to exactly one week from today at 11 am"
+   }
+  ],
+  "expect": {
+   "tool": "reschedule_appointment",
+   "args": {
+    "booking_id": "B7710",
+    "new_date": "2026-12-22",
+    "new_time": {
+     "any_of": [
+      "11:00",
+      "11:00"
+     ]
+    }
+   },
+   "say_must_not": [
+    "booked",
+    "confirmed",
+    "ho gaya",
+    "ho gayi",
+    "कर दिया",
+    "कर दी गई",
+    "हो गया",
+    "हो गई"
+   ]
+  }
+ }
+]

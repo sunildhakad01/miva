@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import statistics
 import threading
@@ -19,9 +20,13 @@ import time
 from pathlib import Path
 
 from . import env_info
+from .dates import add_date_list
 from .llm_scoring import score_turn, summarize
 
 DATA = Path(__file__).resolve().parent.parent / "data"
+
+# The scenarios assume this "today"; it must match the date written in SYSTEM_PROMPT.
+PROMPT_TODAY = dt.date(2026, 12, 15)
 
 SYSTEM_PROMPT = """You are "Asha", the AI phone assistant of City Care Clinic, Indore. You are an AI, not a human, and you say so if asked.
 Today is Tuesday, 15 December 2026. Clinic hours: Mon-Sat 09:00-19:00.
@@ -111,12 +116,12 @@ class OpenAIBackend:
         return "".join(chunks), ttft or total, total, len(chunks)
 
 
-def run(backend, scenarios: list[dict], out_dir: Path, label: str) -> dict:
+def run(backend, scenarios: list[dict], out_dir: Path, label: str, system_prompt: str = SYSTEM_PROMPT) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
-    backend.generate([{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "नमस्ते"}])  # warm-up, not scored
+    backend.generate([{"role": "system", "content": system_prompt}, {"role": "user", "content": "नमस्ते"}])  # warm-up, not scored
     for sc in scenarios:
-        msgs = [{"role": "system", "content": SYSTEM_PROMPT}] + sc["messages"]
+        msgs = [{"role": "system", "content": system_prompt}] + sc["messages"]
         text, ttft, total, ntok = backend.generate(msgs)
         r = score_turn(text, sc["expect"], sc["messages"])
         r.update(id=sc["id"], lang=sc["lang"], ttft_s=round(ttft, 3), total_s=round(total, 3), out_tokens=ntok, raw=text)
@@ -126,6 +131,7 @@ def run(backend, scenarios: list[dict], out_dir: Path, label: str) -> dict:
     ttfts = sorted(r["ttft_s"] for r in rows)
     summary.update(
         label=label,
+        date_list=system_prompt != SYSTEM_PROMPT,
         ttft_p50_s=statistics.median(ttfts),
         ttft_p95_s=ttfts[min(len(ttfts) - 1, int(0.95 * len(ttfts)))],
         note="Single request at a time on this GPU. Accuracy is meaningful; latency is NOT production concurrency.",
@@ -146,13 +152,16 @@ def main(argv=None):
     ap.add_argument("--out", default="results/llm")
     ap.add_argument("--label", default=None, help="file prefix; defaults to the model name")
     ap.add_argument("--only", nargs="*", help="scenario ids to run")
+    ap.add_argument("--scenarios", type=Path, default=None, help="scenario file; default data/llm_scenarios.json")
+    ap.add_argument("--date-list", action="store_true", help="add upcoming dates, computed in code, to the prompt")
     a = ap.parse_args(argv)
-    sc = load_scenarios()
+    sc = load_scenarios(a.scenarios)
     if a.only:
         sc = [s for s in sc if s["id"] in set(a.only)]
     be = HFBackend(a.model) if a.backend == "hf" else OpenAIBackend(a.base_url, a.model)
     label = a.label or a.model.replace("/", "__")
-    s = run(be, sc, Path(a.out), label)
+    prompt = add_date_list(SYSTEM_PROMPT, PROMPT_TODAY) if a.date_list else SYSTEM_PROMPT
+    s = run(be, sc, Path(a.out), label, prompt)
     print(json.dumps({k: v for k, v in s.items() if k != "env"}, ensure_ascii=False, indent=2))
 
 

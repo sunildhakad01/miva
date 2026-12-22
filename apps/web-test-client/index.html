@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIVA test call</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1d2330; }
+  h1 { font-size: 1.4rem; margin-bottom: .2rem; }
+  .note { color: #5b6475; font-size: .9rem; }
+  fieldset { border: 1px solid #d5d9e0; border-radius: 8px; margin: 1rem 0; }
+  label { margin-right: 1rem; }
+  #log { border: 1px solid #d5d9e0; border-radius: 8px; padding: .8rem; min-height: 240px; max-height: 50vh; overflow-y: auto; background: #fafbfc; }
+  .agent { color: #0b5394; margin: .4rem 0; }
+  .caller { color: #333; margin: .4rem 0; text-align: right; }
+  .sys { color: #8a5a00; font-size: .85rem; margin: .4rem 0; }
+  form { display: flex; gap: .5rem; margin-top: .6rem; }
+  input[type=text] { flex: 1; padding: .5rem; }
+  button { padding: .5rem .9rem; }
+</style>
+</head>
+<body>
+<h1>MIVA test call</h1>
+<p class="note">Talks to the mock appointment backend with synthetic data, not to MediVault.
+Text mode needs no GPU. Voice mode needs a gateway started with STT and TTS models.</p>
+
+<fieldset>
+  <legend>Connection</legend>
+  <label>Console key <input id="key" type="password" value="dev-console-key"></label>
+  <label>Language
+    <select id="lang"><option value="hi">Hindi / Hinglish</option><option value="en">English</option></select>
+  </label>
+  <label>Caller ID <input id="cli" type="text" placeholder="optional, e.g. 9876543210" style="width:11rem"></label>
+</fieldset>
+
+<div>
+  <button id="startText">Start text call</button>
+  <button id="startVoice">Start voice call</button>
+  <button id="hangup" disabled>Hang up</button>
+</div>
+
+<div id="log" aria-live="polite"></div>
+<form id="say">
+  <input id="msg" type="text" placeholder="Type what the caller says…" autocomplete="off" disabled>
+  <button id="send" disabled>Send</button>
+</form>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const log = $("log");
+let callId = null, ws = null, audioCtx = null, micStream = null, worklet = null, playAt = 0;
+const playing = new Set();
+
+function line(cls, text) {
+  const div = document.createElement("div");
+  div.className = cls;
+  div.textContent = text;           // never innerHTML: transcripts are untrusted text
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+function headers() {
+  return { "Content-Type": "application/json", "X-MIVA-Key": $("key").value };
+}
+function setActive(active) {
+  $("hangup").disabled = !active;
+  $("startText").disabled = active;
+  $("startVoice").disabled = active;
+}
+
+// ---------- text mode ----------
+$("startText").addEventListener("click", async () => {
+  log.textContent = "";
+  const body = { language: $("lang").value };
+  if ($("cli").value.trim()) body.caller_id = $("cli").value.trim();
+  const r = await fetch("/v1/test-calls", { method: "POST", headers: headers(), body: JSON.stringify(body) });
+  if (!r.ok) { line("sys", "Could not start: HTTP " + r.status); return; }
+  const data = await r.json();
+  callId = data.call_id;
+  line("agent", data.text);
+  $("msg").disabled = false; $("send").disabled = false; $("msg").focus();
+  setActive(true);
+});
+
+$("say").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const text = $("msg").value.trim();
+  if (!text || !callId) return;
+  $("msg").value = "";
+  line("caller", text);
+  const r = await fetch(`/v1/test-calls/${encodeURIComponent(callId)}/turns`,
+    { method: "POST", headers: headers(), body: JSON.stringify({ text }) });
+  if (!r.ok) { line("sys", "HTTP " + r.status); return; }
+  const data = await r.json();
+  line("agent", data.text);
+  if (data.backend_confirmed) line("sys", "Confirmed by the (mock) backend.");
+  if (data.transfer) line("sys", "Transfer to staff requested: " + data.transfer);
+  if (data.end_call || data.transfer) endCall();
+});
+
+// ---------- voice mode ----------
+const WORKLET = `
+class Down extends AudioWorkletProcessor {
+  constructor() { super(); this.ratio = sampleRate / 16000; this.acc = []; this.pos = 0; }
+  process(inputs) {
+    const ch = inputs[0][0];
+    if (!ch) return true;
+    for (; this.pos < ch.length; this.pos += this.ratio) this.acc.push(ch[Math.floor(this.pos)]);
+    this.pos -= ch.length;
+    if (this.acc.length >= 320) {
+      const n = this.acc.length - (this.acc.length % 320);
+      const out = new Int16Array(n);
+      for (let i = 0; i < n; i++) out[i] = Math.max(-1, Math.min(1, this.acc[i])) * 32767;
+      this.acc = this.acc.slice(n);
+      this.port.postMessage(out.buffer, [out.buffer]);
+    }
+    return true;
+  }
+}
+registerProcessor("down", Down);`;
+
+function playPcm(buf) {
+  const pcm = new Int16Array(buf);
+  const audio = audioCtx.createBuffer(1, pcm.length, 16000);
+  const ch = audio.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  const src = audioCtx.createBufferSource();
+  src.buffer = audio;
+  src.connect(audioCtx.destination);
+  playAt = Math.max(playAt, audioCtx.currentTime + 0.05);
+  src.start(playAt);
+  playAt += audio.duration;
+  playing.add(src);
+  src.onended = () => playing.delete(src);
+}
+function stopPlayback() {
+  for (const s of playing) { try { s.stop(); } catch (e) { /* already stopped */ } }
+  playing.clear();
+  playAt = 0;
+}
+
+$("startVoice").addEventListener("click", async () => {
+  log.textContent = "";
+  audioCtx = new AudioContext();
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+  await audioCtx.audioWorklet.addModule(url);
+  worklet = new AudioWorkletNode(audioCtx, "down");
+  audioCtx.createMediaStreamSource(micStream).connect(worklet);
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const q = new URLSearchParams({ key: $("key").value, lang: $("lang").value });
+  ws = new WebSocket(`${proto}://${location.host}/v1/browser-call?${q}`);
+  ws.binaryType = "arraybuffer";
+  ws.addEventListener("message", (ev) => {
+    if (typeof ev.data !== "string") { playPcm(ev.data); return; }
+    const m = JSON.parse(ev.data);
+    if (m.type === "agent") line("agent", m.text);
+    else if (m.type === "caller") line("caller", m.text);
+    else if (m.type === "clear") stopPlayback();
+    else if (m.type === "transfer") line("sys", "Transfer to staff requested.");
+    else if (m.type === "hangup") line("sys", "Call ended by agent.");
+    else if (m.type === "summary") line("sys", "Outcome: " + m.outcome);
+    else if (m.type === "error") line("sys", m.text);
+  });
+  ws.addEventListener("close", () => endCall());
+  worklet.port.onmessage = (ev) => { if (ws && ws.readyState === 1) ws.send(ev.data); };
+  setActive(true);
+});
+
+function endCall() {
+  if (ws) { ws.close(); ws = null; }
+  if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+  callId = null;
+  $("msg").disabled = true; $("send").disabled = true;
+  setActive(false);
+}
+$("hangup").addEventListener("click", endCall);
+</script>
+</body>
+</html>

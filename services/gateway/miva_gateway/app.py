@@ -12,6 +12,7 @@ the package directories (see docs/RUNBOOK.md).
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import hmac
 import json
 import logging
@@ -63,8 +64,10 @@ class Runtime:
         stt: STT | None,
         tts: TTS | None,
         llm: OpenAICompatLLM | None,
+        clock: Callable[[], dt.datetime] | None = None,
     ) -> None:
         self.cfg = cfg
+        self.clock = clock
         self.backend = backend
         self.agent = agent
         self.stt = stt
@@ -84,7 +87,9 @@ class Runtime:
             if self.doctors is None:
                 self.doctors = await self.backend.doctors()
             extractor = LLMExtractor(self.llm, self.doctors)
-        return Workflow(self.backend, agent, call_id, caller_id, extractor=extractor)
+        return Workflow(
+            self.backend, agent, call_id, caller_id, extractor=extractor, clock=self.clock
+        )
 
     def sweep(self) -> None:
         now = time.monotonic()
@@ -116,6 +121,7 @@ def create_app(
     backend_factory: Callable[[], AppointmentBackend] | None = None,
     stt: STT | None = None,
     tts: TTS | None = None,
+    clock: Callable[[], dt.datetime] | None = None,
 ) -> FastAPI:
     cfg = cfg or GatewayConfig.from_env()
 
@@ -139,7 +145,9 @@ def create_app(
 
     app = FastAPI(title="MIVA gateway", version="0.1.0", lifespan=lifespan)
     if backend_factory is not None:
-        app.state.rt = Runtime(cfg, backend_factory(), load(cfg.agent_config_path), stt, tts, None)
+        app.state.rt = Runtime(
+            cfg, backend_factory(), load(cfg.agent_config_path), stt, tts, None, clock
+        )
 
     def rt(request: Request) -> Runtime:
         r: Runtime = request.app.state.rt

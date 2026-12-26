@@ -33,3 +33,11 @@ docker run --rm -p 8000:8000 -e MIVA_CONSOLE_KEY="$(openssl rand -hex 24)" miva-
 - `MIVA_ENV=demo` refuses to start without a random 32+ character console key.
 - PostgreSQL and the mock backend listen on 127.0.0.1 inside the container only.
 - The mock backend refuses to start when `MIVA_ENV=production`.
+
+## If a deploy fails
+
+Each push to `main` starts a new deploy by itself (`autoDeployTrigger: commit`). To retry
+without a push: service page → **Manual Deploy** → **Deploy latest commit**. The service's
+**Logs** tab shows lines starting with `[start]`; a database or mock-backend failure prints
+its own log there. The gateway binds `$PORT` first, so Render's port and health checks
+do not wait for the database.

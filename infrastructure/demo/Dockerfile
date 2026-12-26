@@ -12,7 +12,7 @@ RUN useradd --create-home --uid 10001 miva
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project --python /usr/bin/python3.12 && chown -R miva /app
+RUN uv sync --frozen --no-dev --no-install-project --compile-bytecode --python /usr/bin/python3.12 && chown -R miva /app
 
 COPY --chown=miva packages packages
 COPY --chown=miva integrations integrations
@@ -20,6 +20,8 @@ COPY --chown=miva services services
 COPY --chown=miva verticals verticals
 COPY --chown=miva apps apps
 COPY --chown=miva infrastructure/demo/start.sh /app/start.sh
+
+RUN /app/.venv/bin/python -m compileall -q packages integrations services verticals
 
 USER miva
 ENV MIVA_ENV=demo \

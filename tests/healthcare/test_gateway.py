@@ -6,13 +6,17 @@ import pytest
 from miva_gateway.app import create_app
 from miva_gateway.config import GatewayConfig
 from miva_medivault.client import HttpAppointmentBackend
+from tests.conftest import MutableClock
 
 pytestmark = pytest.mark.postgres
 KEY = {"X-MIVA-Key": "dev-console-key"}
 
 
-async def test_text_test_call_end_to_end(backend: HttpAppointmentBackend) -> None:
-    app = create_app(GatewayConfig(), backend_factory=lambda: backend)
+async def test_text_test_call_end_to_end(
+    backend: HttpAppointmentBackend, clock: MutableClock
+) -> None:
+    # Same fixed clock as the backend, so "tomorrow" doesn't depend on the day CI runs.
+    app = create_app(GatewayConfig(), backend_factory=lambda: backend, clock=clock)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://gw") as c:
         assert (await c.post("/v1/test-calls", json={})).status_code == 401
         r = await c.post(
